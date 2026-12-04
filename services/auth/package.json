@@ -1,0 +1,24 @@
+{
+  "name": "auth",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun --watch --env-file=../../.env src/index.ts",
+    "start": "bun --env-file=../../.env src/index.ts",
+    "typecheck": "bun check",
+    "migrate-db": "bunx --bun auth@latest migrate --yes",
+    "prod" : "bun run migrate-db && bun run src/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/pg": "^8.23.1"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.29",
+    "pg": "^8.23.1"
+  }
+}

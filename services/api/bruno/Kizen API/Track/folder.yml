@@ -1,0 +1,6 @@
+info:
+  name: Track
+  type: folder
+
+request:
+  auth: inherit

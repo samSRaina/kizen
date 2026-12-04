@@ -1,0 +1,215 @@
+info:
+  name: Create a new project
+  type: http
+  seq: 2
+  tags:
+    - Projects
+
+http:
+  method: POST
+  url: "{{baseUrl}}/ws/:workspace_id/p"
+  params:
+    - name: workspace_id
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Frontend App",
+        "ticket_id_prefix": "FRONT",
+        "default_hourly_rate": 85,
+        "description": "",
+        "settings": {}
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 201 Response
+    description: Created project
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "name": "Frontend App",
+            "ticket_id_prefix": "FRONT",
+            "default_hourly_rate": 85,
+            "description": "",
+            "settings": {}
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": "",
+            "workspace_id": "",
+            "name": "Frontend App",
+            "ticket_id_prefix": "FRONT",
+            "settings": {},
+            "default_hourly_rate": 85,
+            "description": "Client project description",
+            "created_at": "",
+            "updated_at": ""
+          }
+  - name: 400 Response
+    description: Malformed request or validation failure. Malformed JSON, unknown fields, invalid enum values, bad UUIDs, and rule violations (e.g. an empty PATCH) all land here. Field-level detail in `Problem.errors`.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "name": "Frontend App",
+            "ticket_id_prefix": "FRONT",
+            "default_hourly_rate": 85,
+            "description": "",
+            "settings": {}
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 401 Response
+    description: Unauthorized to access the referenced resource.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "name": "Frontend App",
+            "ticket_id_prefix": "FRONT",
+            "default_hourly_rate": 85,
+            "description": "",
+            "settings": {}
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 409 Response
+    description: Conflict. The request could not be completed due to a conflict with the current state of the target resource. For example, creating a workspace with a name that already exists.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "name": "Frontend App",
+            "ticket_id_prefix": "FRONT",
+            "default_hourly_rate": 85,
+            "description": "",
+            "settings": {}
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 500 Response
+    description: Unexpected server failure. The response deliberately carries no internal detail; correlate via the request id in server logs.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "name": "Frontend App",
+            "ticket_id_prefix": "FRONT",
+            "default_hourly_rate": 85,
+            "description": "",
+            "settings": {}
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }

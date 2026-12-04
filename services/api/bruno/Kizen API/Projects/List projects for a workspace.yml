@@ -1,0 +1,132 @@
+info:
+  name: List projects for a workspace
+  type: http
+  seq: 1
+  tags:
+    - Projects
+
+http:
+  method: GET
+  url: "{{baseUrl}}/ws/:workspace_id/p"
+  params:
+    - name: workspace_id
+      value: ""
+      type: path
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: A list of projects
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: GET
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "id": "",
+              "workspace_id": "",
+              "name": "Frontend App",
+              "ticket_id_prefix": "FRONT",
+              "settings": {},
+              "default_hourly_rate": 85,
+              "description": "Client project description",
+              "created_at": "",
+              "updated_at": ""
+            }
+          ]
+  - name: 401 Response
+    description: Unauthorized to access the referenced resource.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: GET
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 404 Response
+    description: The referenced resource does not exist.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: GET
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 500 Response
+    description: Unexpected server failure. The response deliberately carries no internal detail; correlate via the request id in server logs.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p"
+      method: GET
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }

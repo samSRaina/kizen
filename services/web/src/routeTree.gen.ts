@@ -9,46 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as SplatRouteImport } from './routes/$'
-import { Route as R404RouteImport } from './routes/404'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
-import { Route as AuthenticateRouteImport } from './routes/authenticate'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
-import { Route as AuthenticatedUserRouteImport } from './routes/_authenticated/user'
-import { Route as AuthenticatedWorkspacesIndexRouteImport } from './routes/_authenticated/workspaces/index'
-import { Route as AuthenticatedWorkspacesWorkspaceIdRouteImport } from './routes/_authenticated/workspaces/$workspaceId'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as AuthenticatedWorkspacesWorkspaceIdIndexRouteImport } from './routes/_authenticated/workspaces/$workspaceId/index'
-import { Route as AuthenticatedWorkspacesWorkspaceIdSettingsRouteImport } from './routes/_authenticated/workspaces/$workspaceId/settings'
-import { Route as AuthenticatedWorkspacesWorkspaceIdTimeRouteImport } from './routes/_authenticated/workspaces/$workspaceId/time'
-import { Route as AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRouteImport } from './routes/_authenticated/workspaces/$workspaceId/interactions/board'
-import { Route as AuthenticatedWorkspacesWorkspaceIdInteractionsListRouteImport } from './routes/_authenticated/workspaces/$workspaceId/interactions/list'
-import { Route as AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRouteImport } from './routes/_authenticated/workspaces/$workspaceId/interactions/timeline'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedWsIndexRouteImport } from './routes/_authenticated/ws/index'
+import { Route as AuthenticatedWsWorkspaceIdIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/index'
+import { Route as AuthenticatedWsWorkspaceIdTrackIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/track/index'
+import { Route as AuthenticatedWsWorkspaceIdPProjectIdIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/p/$projectId/index'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SplatRoute = SplatRouteImport.update({
-  id: '/$',
-  path: '/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const R404Route = R404RouteImport.update({
-  id: '/404',
-  path: '/404',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticateRoute = AuthenticateRouteImport.update({
-  id: '/authenticate',
-  path: '/authenticate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -61,223 +32,108 @@ const SignUpRoute = SignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedUserRoute = AuthenticatedUserRouteImport.update({
-  id: '/user',
-  path: '/user',
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedWorkspacesIndexRoute =
-  AuthenticatedWorkspacesIndexRouteImport.update({
-    id: '/workspaces/',
-    path: '/workspaces/',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedWorkspacesWorkspaceIdRoute =
-  AuthenticatedWorkspacesWorkspaceIdRouteImport.update({
-    id: '/workspaces/$workspaceId',
-    path: '/workspaces/$workspaceId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedWsIndexRoute = AuthenticatedWsIndexRouteImport.update({
+  id: '/ws/',
+  path: '/ws/',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedWorkspacesWorkspaceIdIndexRoute =
-  AuthenticatedWorkspacesWorkspaceIdIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedWorkspacesWorkspaceIdRoute,
+const AuthenticatedWsWorkspaceIdIndexRoute =
+  AuthenticatedWsWorkspaceIdIndexRouteImport.update({
+    id: '/ws/$workspaceId/',
+    path: '/ws/$workspaceId/',
+    getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedWorkspacesWorkspaceIdSettingsRoute =
-  AuthenticatedWorkspacesWorkspaceIdSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AuthenticatedWorkspacesWorkspaceIdRoute,
+const AuthenticatedWsWorkspaceIdTrackIndexRoute =
+  AuthenticatedWsWorkspaceIdTrackIndexRouteImport.update({
+    id: '/ws/$workspaceId/track/',
+    path: '/ws/$workspaceId/track/',
+    getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedWorkspacesWorkspaceIdTimeRoute =
-  AuthenticatedWorkspacesWorkspaceIdTimeRouteImport.update({
-    id: '/time',
-    path: '/time',
-    getParentRoute: () => AuthenticatedWorkspacesWorkspaceIdRoute,
-  } as any)
-const AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRoute =
-  AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRouteImport.update({
-    id: '/interactions/board',
-    path: '/interactions/board',
-    getParentRoute: () => AuthenticatedWorkspacesWorkspaceIdRoute,
-  } as any)
-const AuthenticatedWorkspacesWorkspaceIdInteractionsListRoute =
-  AuthenticatedWorkspacesWorkspaceIdInteractionsListRouteImport.update({
-    id: '/interactions/list',
-    path: '/interactions/list',
-    getParentRoute: () => AuthenticatedWorkspacesWorkspaceIdRoute,
-  } as any)
-const AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRoute =
-  AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRouteImport.update({
-    id: '/interactions/timeline',
-    path: '/interactions/timeline',
-    getParentRoute: () => AuthenticatedWorkspacesWorkspaceIdRoute,
+const AuthenticatedWsWorkspaceIdPProjectIdIndexRoute =
+  AuthenticatedWsWorkspaceIdPProjectIdIndexRouteImport.update({
+    id: '/ws/$workspaceId/p/$projectId/',
+    path: '/ws/$workspaceId/p/$projectId/',
+    getParentRoute: () => AuthenticatedRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/$': typeof SplatRoute
-  '/404': typeof R404Route
-  '/authenticate': typeof AuthenticateRoute
+  '/': typeof AuthenticatedIndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
-  '/user': typeof AuthenticatedUserRoute
-  '/workspaces/$workspaceId': typeof AuthenticatedWorkspacesWorkspaceIdRouteWithChildren
-  '/api/auth/$': typeof ApiAuthSplatRoute
-  '/workspaces/': typeof AuthenticatedWorkspacesIndexRoute
-  '/workspaces/$workspaceId/settings': typeof AuthenticatedWorkspacesWorkspaceIdSettingsRoute
-  '/workspaces/$workspaceId/time': typeof AuthenticatedWorkspacesWorkspaceIdTimeRoute
-  '/workspaces/$workspaceId/': typeof AuthenticatedWorkspacesWorkspaceIdIndexRoute
-  '/workspaces/$workspaceId/interactions/board': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRoute
-  '/workspaces/$workspaceId/interactions/list': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsListRoute
-  '/workspaces/$workspaceId/interactions/timeline': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRoute
+  '/ws/': typeof AuthenticatedWsIndexRoute
+  '/ws/$workspaceId/': typeof AuthenticatedWsWorkspaceIdIndexRoute
+  '/ws/$workspaceId/track/': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
+  '/ws/$workspaceId/p/$projectId/': typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/$': typeof SplatRoute
-  '/404': typeof R404Route
-  '/authenticate': typeof AuthenticateRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
-  '/user': typeof AuthenticatedUserRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
-  '/workspaces': typeof AuthenticatedWorkspacesIndexRoute
-  '/workspaces/$workspaceId/settings': typeof AuthenticatedWorkspacesWorkspaceIdSettingsRoute
-  '/workspaces/$workspaceId/time': typeof AuthenticatedWorkspacesWorkspaceIdTimeRoute
-  '/workspaces/$workspaceId': typeof AuthenticatedWorkspacesWorkspaceIdIndexRoute
-  '/workspaces/$workspaceId/interactions/board': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRoute
-  '/workspaces/$workspaceId/interactions/list': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsListRoute
-  '/workspaces/$workspaceId/interactions/timeline': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/ws': typeof AuthenticatedWsIndexRoute
+  '/ws/$workspaceId': typeof AuthenticatedWsWorkspaceIdIndexRoute
+  '/ws/$workspaceId/track': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
+  '/ws/$workspaceId/p/$projectId': typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/$': typeof SplatRoute
-  '/404': typeof R404Route
   '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/authenticate': typeof AuthenticateRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
-  '/_authenticated/user': typeof AuthenticatedUserRoute
-  '/_authenticated/workspaces/$workspaceId': typeof AuthenticatedWorkspacesWorkspaceIdRouteWithChildren
-  '/api/auth/$': typeof ApiAuthSplatRoute
-  '/_authenticated/workspaces/': typeof AuthenticatedWorkspacesIndexRoute
-  '/_authenticated/workspaces/$workspaceId/settings': typeof AuthenticatedWorkspacesWorkspaceIdSettingsRoute
-  '/_authenticated/workspaces/$workspaceId/time': typeof AuthenticatedWorkspacesWorkspaceIdTimeRoute
-  '/_authenticated/workspaces/$workspaceId/': typeof AuthenticatedWorkspacesWorkspaceIdIndexRoute
-  '/_authenticated/workspaces/$workspaceId/interactions/board': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRoute
-  '/_authenticated/workspaces/$workspaceId/interactions/list': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsListRoute
-  '/_authenticated/workspaces/$workspaceId/interactions/timeline': typeof AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/ws/': typeof AuthenticatedWsIndexRoute
+  '/_authenticated/ws/$workspaceId/': typeof AuthenticatedWsWorkspaceIdIndexRoute
+  '/_authenticated/ws/$workspaceId/track/': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
+  '/_authenticated/ws/$workspaceId/p/$projectId/': typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/$'
-    | '/404'
-    | '/authenticate'
     | '/sign-in'
     | '/sign-up'
-    | '/user'
-    | '/workspaces/$workspaceId'
-    | '/api/auth/$'
-    | '/workspaces/'
-    | '/workspaces/$workspaceId/settings'
-    | '/workspaces/$workspaceId/time'
-    | '/workspaces/$workspaceId/'
-    | '/workspaces/$workspaceId/interactions/board'
-    | '/workspaces/$workspaceId/interactions/list'
-    | '/workspaces/$workspaceId/interactions/timeline'
+    | '/ws/'
+    | '/ws/$workspaceId/'
+    | '/ws/$workspaceId/track/'
+    | '/ws/$workspaceId/p/$projectId/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
-    | '/$'
-    | '/404'
-    | '/authenticate'
     | '/sign-in'
     | '/sign-up'
-    | '/user'
-    | '/api/auth/$'
-    | '/workspaces'
-    | '/workspaces/$workspaceId/settings'
-    | '/workspaces/$workspaceId/time'
-    | '/workspaces/$workspaceId'
-    | '/workspaces/$workspaceId/interactions/board'
-    | '/workspaces/$workspaceId/interactions/list'
-    | '/workspaces/$workspaceId/interactions/timeline'
+    | '/'
+    | '/ws'
+    | '/ws/$workspaceId'
+    | '/ws/$workspaceId/track'
+    | '/ws/$workspaceId/p/$projectId'
   id:
     | '__root__'
-    | '/'
-    | '/$'
-    | '/404'
     | '/_authenticated'
-    | '/authenticate'
     | '/sign-in'
     | '/sign-up'
-    | '/_authenticated/user'
-    | '/_authenticated/workspaces/$workspaceId'
-    | '/api/auth/$'
-    | '/_authenticated/workspaces/'
-    | '/_authenticated/workspaces/$workspaceId/settings'
-    | '/_authenticated/workspaces/$workspaceId/time'
-    | '/_authenticated/workspaces/$workspaceId/'
-    | '/_authenticated/workspaces/$workspaceId/interactions/board'
-    | '/_authenticated/workspaces/$workspaceId/interactions/list'
-    | '/_authenticated/workspaces/$workspaceId/interactions/timeline'
+    | '/_authenticated/'
+    | '/_authenticated/ws/'
+    | '/_authenticated/ws/$workspaceId/'
+    | '/_authenticated/ws/$workspaceId/track/'
+    | '/_authenticated/ws/$workspaceId/p/$projectId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  SplatRoute: typeof SplatRoute
-  R404Route: typeof R404Route
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
-  AuthenticateRoute: typeof AuthenticateRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
-  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/$': {
-      id: '/$'
-      path: '/$'
-      fullPath: '/$'
-      preLoaderRoute: typeof SplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/404': {
-      id: '/404'
-      path: '/404'
-      fullPath: '/404'
-      preLoaderRoute: typeof R404RouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/authenticate': {
-      id: '/authenticate'
-      path: '/authenticate'
-      fullPath: '/authenticate'
-      preLoaderRoute: typeof AuthenticateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -294,120 +150,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/user': {
-      id: '/_authenticated/user'
-      path: '/user'
-      fullPath: '/user'
-      preLoaderRoute: typeof AuthenticatedUserRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/workspaces/': {
-      id: '/_authenticated/workspaces/'
-      path: '/workspaces'
-      fullPath: '/workspaces/'
-      preLoaderRoute: typeof AuthenticatedWorkspacesIndexRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/workspaces/$workspaceId': {
-      id: '/_authenticated/workspaces/$workspaceId'
-      path: '/workspaces/$workspaceId'
-      fullPath: '/workspaces/$workspaceId'
-      preLoaderRoute: typeof AuthenticatedWorkspacesWorkspaceIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/workspaces/$workspaceId/': {
-      id: '/_authenticated/workspaces/$workspaceId/'
+    '/_authenticated/': {
+      id: '/_authenticated/'
       path: '/'
-      fullPath: '/workspaces/$workspaceId/'
-      preLoaderRoute: typeof AuthenticatedWorkspacesWorkspaceIdIndexRouteImport
-      parentRoute: typeof AuthenticatedWorkspacesWorkspaceIdRoute
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/workspaces/$workspaceId/settings': {
-      id: '/_authenticated/workspaces/$workspaceId/settings'
-      path: '/settings'
-      fullPath: '/workspaces/$workspaceId/settings'
-      preLoaderRoute: typeof AuthenticatedWorkspacesWorkspaceIdSettingsRouteImport
-      parentRoute: typeof AuthenticatedWorkspacesWorkspaceIdRoute
+    '/_authenticated/ws/': {
+      id: '/_authenticated/ws/'
+      path: '/ws'
+      fullPath: '/ws/'
+      preLoaderRoute: typeof AuthenticatedWsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/workspaces/$workspaceId/time': {
-      id: '/_authenticated/workspaces/$workspaceId/time'
-      path: '/time'
-      fullPath: '/workspaces/$workspaceId/time'
-      preLoaderRoute: typeof AuthenticatedWorkspacesWorkspaceIdTimeRouteImport
-      parentRoute: typeof AuthenticatedWorkspacesWorkspaceIdRoute
+    '/_authenticated/ws/$workspaceId/': {
+      id: '/_authenticated/ws/$workspaceId/'
+      path: '/ws/$workspaceId'
+      fullPath: '/ws/$workspaceId/'
+      preLoaderRoute: typeof AuthenticatedWsWorkspaceIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/workspaces/$workspaceId/interactions/board': {
-      id: '/_authenticated/workspaces/$workspaceId/interactions/board'
-      path: '/interactions/board'
-      fullPath: '/workspaces/$workspaceId/interactions/board'
-      preLoaderRoute: typeof AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRouteImport
-      parentRoute: typeof AuthenticatedWorkspacesWorkspaceIdRoute
+    '/_authenticated/ws/$workspaceId/track/': {
+      id: '/_authenticated/ws/$workspaceId/track/'
+      path: '/ws/$workspaceId/track'
+      fullPath: '/ws/$workspaceId/track/'
+      preLoaderRoute: typeof AuthenticatedWsWorkspaceIdTrackIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/workspaces/$workspaceId/interactions/list': {
-      id: '/_authenticated/workspaces/$workspaceId/interactions/list'
-      path: '/interactions/list'
-      fullPath: '/workspaces/$workspaceId/interactions/list'
-      preLoaderRoute: typeof AuthenticatedWorkspacesWorkspaceIdInteractionsListRouteImport
-      parentRoute: typeof AuthenticatedWorkspacesWorkspaceIdRoute
-    }
-    '/_authenticated/workspaces/$workspaceId/interactions/timeline': {
-      id: '/_authenticated/workspaces/$workspaceId/interactions/timeline'
-      path: '/interactions/timeline'
-      fullPath: '/workspaces/$workspaceId/interactions/timeline'
-      preLoaderRoute: typeof AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRouteImport
-      parentRoute: typeof AuthenticatedWorkspacesWorkspaceIdRoute
+    '/_authenticated/ws/$workspaceId/p/$projectId/': {
+      id: '/_authenticated/ws/$workspaceId/p/$projectId/'
+      path: '/ws/$workspaceId/p/$projectId'
+      fullPath: '/ws/$workspaceId/p/$projectId/'
+      preLoaderRoute: typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
   }
 }
-
-interface AuthenticatedWorkspacesWorkspaceIdRouteChildren {
-  AuthenticatedWorkspacesWorkspaceIdSettingsRoute: typeof AuthenticatedWorkspacesWorkspaceIdSettingsRoute
-  AuthenticatedWorkspacesWorkspaceIdTimeRoute: typeof AuthenticatedWorkspacesWorkspaceIdTimeRoute
-  AuthenticatedWorkspacesWorkspaceIdIndexRoute: typeof AuthenticatedWorkspacesWorkspaceIdIndexRoute
-  AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRoute: typeof AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRoute
-  AuthenticatedWorkspacesWorkspaceIdInteractionsListRoute: typeof AuthenticatedWorkspacesWorkspaceIdInteractionsListRoute
-  AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRoute: typeof AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRoute
-}
-
-const AuthenticatedWorkspacesWorkspaceIdRouteChildren: AuthenticatedWorkspacesWorkspaceIdRouteChildren =
-  {
-    AuthenticatedWorkspacesWorkspaceIdSettingsRoute:
-      AuthenticatedWorkspacesWorkspaceIdSettingsRoute,
-    AuthenticatedWorkspacesWorkspaceIdTimeRoute:
-      AuthenticatedWorkspacesWorkspaceIdTimeRoute,
-    AuthenticatedWorkspacesWorkspaceIdIndexRoute:
-      AuthenticatedWorkspacesWorkspaceIdIndexRoute,
-    AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRoute:
-      AuthenticatedWorkspacesWorkspaceIdInteractionsBoardRoute,
-    AuthenticatedWorkspacesWorkspaceIdInteractionsListRoute:
-      AuthenticatedWorkspacesWorkspaceIdInteractionsListRoute,
-    AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRoute:
-      AuthenticatedWorkspacesWorkspaceIdInteractionsTimelineRoute,
-  }
-
-const AuthenticatedWorkspacesWorkspaceIdRouteWithChildren =
-  AuthenticatedWorkspacesWorkspaceIdRoute._addFileChildren(
-    AuthenticatedWorkspacesWorkspaceIdRouteChildren,
-  )
 
 interface AuthenticatedRouteChildren {
-  AuthenticatedUserRoute: typeof AuthenticatedUserRoute
-  AuthenticatedWorkspacesWorkspaceIdRoute: typeof AuthenticatedWorkspacesWorkspaceIdRouteWithChildren
-  AuthenticatedWorkspacesIndexRoute: typeof AuthenticatedWorkspacesIndexRoute
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedWsIndexRoute: typeof AuthenticatedWsIndexRoute
+  AuthenticatedWsWorkspaceIdIndexRoute: typeof AuthenticatedWsWorkspaceIdIndexRoute
+  AuthenticatedWsWorkspaceIdTrackIndexRoute: typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
+  AuthenticatedWsWorkspaceIdPProjectIdIndexRoute: typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedUserRoute: AuthenticatedUserRoute,
-  AuthenticatedWorkspacesWorkspaceIdRoute:
-    AuthenticatedWorkspacesWorkspaceIdRouteWithChildren,
-  AuthenticatedWorkspacesIndexRoute: AuthenticatedWorkspacesIndexRoute,
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedWsIndexRoute: AuthenticatedWsIndexRoute,
+  AuthenticatedWsWorkspaceIdIndexRoute: AuthenticatedWsWorkspaceIdIndexRoute,
+  AuthenticatedWsWorkspaceIdTrackIndexRoute:
+    AuthenticatedWsWorkspaceIdTrackIndexRoute,
+  AuthenticatedWsWorkspaceIdPProjectIdIndexRoute:
+    AuthenticatedWsWorkspaceIdPProjectIdIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -415,14 +211,9 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  SplatRoute: SplatRoute,
-  R404Route: R404Route,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  AuthenticateRoute: AuthenticateRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
-  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

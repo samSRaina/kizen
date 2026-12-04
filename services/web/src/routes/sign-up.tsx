@@ -1,10 +1,63 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	redirect,
+	useNavigate,
+	useRouter,
+} from "@tanstack/react-router";
+import { AuthLayout } from "#/components/auth/AuthLayout";
+import { SignUpForm } from "#/components/auth/SignUpForm";
+import { getSessionFn, sanitizeRedirectPath } from "#/lib/auth-session";
+
+interface AuthSearch {
+	redirect?: string;
+}
 
 export const Route = createFileRoute("/sign-up")({
-	beforeLoad: () => {
-		throw redirect({
-			to: "/authenticate",
-			search: { mode: "sign-up" },
-		});
+	validateSearch: (search: Record<string, unknown>): AuthSearch => ({
+		redirect:
+			typeof search.redirect === "string"
+				? sanitizeRedirectPath(search.redirect)
+				: undefined,
+	}),
+	beforeLoad: async ({ search }) => {
+		const session = await getSessionFn();
+		if (session) {
+			throw redirect({
+				href: sanitizeRedirectPath(search.redirect),
+			});
+		}
 	},
+	component: SignUpPage,
 });
+
+function SignUpPage() {
+	const { redirect: redirectParam } = Route.useSearch();
+	const redirectTo = sanitizeRedirectPath(redirectParam);
+	const navigate = useNavigate();
+	const router = useRouter();
+
+	return (
+		<AuthLayout
+			title="Create account"
+			footer={
+				<p>
+					Already have an account?{" "}
+					<Link
+						to="/sign-in"
+						search={redirectParam ? { redirect: redirectTo } : undefined}
+					>
+						Sign in
+					</Link>
+				</p>
+			}
+		>
+			<SignUpForm
+				onSuccess={async () => {
+					await router.invalidate();
+					await navigate({ href: redirectTo });
+				}}
+			/>
+		</AuthLayout>
+	);
+}

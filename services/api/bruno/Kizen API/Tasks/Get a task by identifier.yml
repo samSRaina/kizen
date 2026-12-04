@@ -1,0 +1,162 @@
+info:
+  name: Get a task by identifier
+  type: http
+  seq: 3
+  tags:
+    - Tasks
+
+http:
+  method: GET
+  url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks/:identifier"
+  params:
+    - name: workspace_id
+      value: ""
+      type: path
+    - name: project_id
+      value: ""
+      type: path
+    - name: identifier
+      value: ""
+      type: path
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: The task details
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks/:identifier"
+      method: GET
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+        - name: project_id
+          value: ""
+          type: path
+        - name: identifier
+          value: ""
+          type: path
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": "",
+            "project_id": "",
+            "identifier": "",
+            "title": "",
+            "description": "",
+            "type": "feature",
+            "status": "backlog",
+            "priority": "Critical",
+            "position": 0,
+            "created_at": "",
+            "updated_at": ""
+          }
+  - name: 401 Response
+    description: Unauthorized to access the referenced resource.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks/:identifier"
+      method: GET
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+        - name: project_id
+          value: ""
+          type: path
+        - name: identifier
+          value: ""
+          type: path
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 404 Response
+    description: The referenced resource does not exist.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks/:identifier"
+      method: GET
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+        - name: project_id
+          value: ""
+          type: path
+        - name: identifier
+          value: ""
+          type: path
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 500 Response
+    description: Unexpected server failure. The response deliberately carries no internal detail; correlate via the request id in server logs.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks/:identifier"
+      method: GET
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+        - name: project_id
+          value: ""
+          type: path
+        - name: identifier
+          value: ""
+          type: path
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }

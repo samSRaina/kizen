@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -87,18 +88,52 @@ func TestAuthenticator(t *testing.T) {
 		expectedUserID := "user_42"
 		rawToken := signToken(expectedUserID, time.Now().Add(10*time.Minute))
 
-		identity, err := authClient.Authenticate(ctx, rawToken)
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set("Authorization", "Bearer "+rawToken)
+
+		resp, ok, err := authClient.AuthenticateRequest(req)
 		if err != nil {
 			t.Fatalf("expected nil error, got: %v", err)
 		}
+		if !ok || resp == nil || resp.Principal == nil {
+			t.Fatalf("expected ok=true and non-nil response")
+		}
 
-		if identity.UserID != authDomain.UserID(expectedUserID) {
-			t.Errorf("expected UserID %q, got %q", expectedUserID, identity.UserID)
+		if resp.Principal.UserID != authDomain.UserID(expectedUserID) {
+			t.Errorf("expected UserID %q, got %q", expectedUserID, resp.Principal.UserID)
 		}
 	})
 
-	t.Run("empty token returns ErrMissingToken", func(t *testing.T) {
-		_, err := authClient.Authenticate(ctx, "")
+	t.Run("missing authorization header skips authenticator", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		resp, ok, err := authClient.AuthenticateRequest(req)
+		if err != nil {
+			t.Fatalf("expected nil error, got: %v", err)
+		}
+		if ok || resp != nil {
+			t.Fatalf("expected ok=false and nil resp for missing header, got ok=%v", ok)
+		}
+	})
+
+	t.Run("non-bearer header skips authenticator", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set("Authorization", "Basic dXNlcjpwYXNz")
+		resp, ok, err := authClient.AuthenticateRequest(req)
+		if err != nil {
+			t.Fatalf("expected nil error, got: %v", err)
+		}
+		if ok || resp != nil {
+			t.Fatalf("expected ok=false for non-bearer auth")
+		}
+	})
+
+	t.Run("empty bearer token returns ErrMissingToken", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set("Authorization", "Bearer ")
+		_, ok, err := authClient.AuthenticateRequest(req)
+		if ok {
+			t.Fatalf("expected ok=false for empty token")
+		}
 		if !errors.Is(err, authDomain.ErrMissingToken) {
 			t.Errorf("expected ErrMissingToken, got %v", err)
 		}
@@ -106,8 +141,13 @@ func TestAuthenticator(t *testing.T) {
 
 	t.Run("expired token returns ErrInvalidToken", func(t *testing.T) {
 		expiredToken := signToken("user_42", time.Now().Add(-5*time.Minute))
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set("Authorization", "Bearer "+expiredToken)
 
-		_, err := authClient.Authenticate(ctx, expiredToken)
+		_, ok, err := authClient.AuthenticateRequest(req)
+		if ok {
+			t.Fatalf("expected ok=false for expired token")
+		}
 		if !errors.Is(err, authDomain.ErrInvalidToken) {
 			t.Errorf("expected ErrInvalidToken, got %v", err)
 		}
@@ -116,10 +156,52 @@ func TestAuthenticator(t *testing.T) {
 	t.Run("tampered token fails verification", func(t *testing.T) {
 		rawToken := signToken("user_42", time.Now().Add(10*time.Minute))
 		tamperedToken := rawToken + "corrupted"
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set("Authorization", "Bearer "+tamperedToken)
 
-		_, err := authClient.Authenticate(ctx, tamperedToken)
+		_, ok, err := authClient.AuthenticateRequest(req)
+		if ok {
+			t.Fatalf("expected ok=false for tampered token")
+		}
 		if !errors.Is(err, authDomain.ErrInvalidToken) {
 			t.Errorf("expected ErrInvalidToken for tampered token, got %v", err)
+		}
+	})
+
+	t.Run("recovers immediately when JWKS becomes available after startup", func(t *testing.T) {
+		var ready atomic.Bool
+		lateServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !ready.Load() {
+				http.Error(w, "starting up", http.StatusServiceUnavailable)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(jwks)
+		}))
+		defer lateServer.Close()
+
+		lateCtx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		// JWKS fails during NewAuthenticator startup
+		lateAuth, err := authJWT.NewAuthenticator(lateCtx, lateServer.URL)
+		if err != nil {
+			t.Fatalf("expected non-fatal initialization, got: %v", err)
+		}
+
+		// Simulate web service becoming ready afterwards
+		ready.Store(true)
+
+		rawToken := signToken("late_user", time.Now().Add(10*time.Minute))
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set("Authorization", "Bearer "+rawToken)
+
+		resp, ok, err := lateAuth.AuthenticateRequest(req)
+		if err != nil {
+			t.Fatalf("expected request to recover and succeed, got: %v", err)
+		}
+		if !ok || resp == nil || resp.Principal.UserID != "late_user" {
+			t.Fatalf("expected authenticated late_user, got ok=%v resp=%+v", ok, resp)
 		}
 	})
 }

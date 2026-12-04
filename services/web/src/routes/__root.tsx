@@ -6,10 +6,6 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { ThemeProvider } from "next-themes";
-import { NotFoundComponent } from "#/components/not-found";
-import { ConfirmProvider } from "#/components/ui/confirm-dialog";
-import { ToastProvider } from "#/components/ui/toast";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
 
@@ -28,7 +24,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				content: "width=device-width, initial-scale=1",
 			},
 			{
-				title: "Kizen Systems",
+				title: "Kizen",
 			},
 		],
 		links: [
@@ -38,26 +34,17 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			},
 		],
 	}),
-	notFoundComponent: NotFoundComponent,
 	shellComponent: RootDocument,
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html lang="en">
 			<head>
 				<HeadContent />
 			</head>
-			<body className="app-body">
-				<ThemeProvider
-					attribute="class"
-					defaultTheme="dark"
-					enableSystem={false}
-				>
-					<ConfirmProvider>
-						<ToastProvider>{children}</ToastProvider>
-					</ConfirmProvider>
-				</ThemeProvider>
+			<body>
+				{children}
 				<TanStackDevtools
 					config={{
 						position: "bottom-right",

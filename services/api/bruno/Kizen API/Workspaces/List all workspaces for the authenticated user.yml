@@ -1,0 +1,89 @@
+info:
+  name: List all workspaces for the authenticated user
+  type: http
+  seq: 1
+  tags:
+    - Workspaces
+
+http:
+  method: GET
+  url: "{{baseUrl}}/ws"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: A list of workspaces owned by the authenticated user.
+    request:
+      url: "{{baseUrl}}/ws"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "id": "",
+              "owner_id": "",
+              "name": "",
+              "default_hourly_rate": 0,
+              "description": "",
+              "created_at": "",
+              "updated_at": ""
+            }
+          ]
+  - name: 401 Response
+    description: Unauthorized to access the referenced resource.
+    request:
+      url: "{{baseUrl}}/ws"
+      method: GET
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 500 Response
+    description: Unexpected server failure. The response deliberately carries no internal detail; correlate via the request id in server logs.
+    request:
+      url: "{{baseUrl}}/ws"
+      method: GET
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }

@@ -1,65 +1,117 @@
 services:
-  database:
+  auth-db:
     image: postgres:18-alpine
-    container_name: kizen-postgres
+    container_name: auth-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432" # Host 5432 -> Container 5432 (local DB tools / psql access)
+      - "${POSTGRES_PORT}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql
-      # Mount directory directly at /docker-entrypoint-initdb.d so postgres automatically executes *.sql files on initial volume creation
-      - ./services/api/sql/initdb:/docker-entrypoint-initdb.d:ro
+      - pg_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
+      retries: 10
+
+  auth-server:
+    build:
+      context: ./services/auth
+      dockerfile: ../../infra/dev/docker/auth.Dockerfile
+    container_name: auth-server
+    restart: unless-stopped
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    environment:
+      AUTH_PORT: ${AUTH_PORT}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@auth-db:5432/${POSTGRES_DB}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-}
+    ports:
+      - "${AUTH_PORT}:${AUTH_PORT}"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "bun -e \"const res = await fetch('http://127.0.0.1:' + process.env.AUTH_PORT + '/health'); if (!res.ok) process.exit(1)\"",
+        ]
+      interval: 10s
+      timeout: 5s
       retries: 5
+      start_period: 10s
+
+  # database:
+  #   image: postgres:18-alpine
+  #   container_name: kizen-postgres
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: ${POSTGRES_USER}
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  #     POSTGRES_DB: ${POSTGRES_DB}
+  #   ports:
+  #     - "5432:5432" # Host 5432 -> Container 5432 (local DB tools / psql access)
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql
+  #     # Mount directory directly at /docker-entrypoint-initdb.d so postgres automatically executes *.sql files on initial volume creation
+  #     - ./services/api/sql/initdb:/docker-entrypoint-initdb.d:ro
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 5
 
   web:
     build:
       context: ./services/web
-      dockerfile: Dockerfile
-    container_name: kizen-web
+      dockerfile: ../../infra/dev/docker/web.Dockerfile
+    container_name: web
     restart: unless-stopped
+    depends_on:
+      auth-server:
+        condition: service_healthy
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
-      VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+      WEB_PORT: ${WEB_PORT}
+      AUTH_INTERNAL_URL: http://auth-server:${AUTH_PORT}
       API_INTERNAL_URL: ${API_INTERNAL_URL}
+      VITE_API_URL: ${VITE_API_URL}
+    volumes:
+      - ./services/web/src:/app/src
+      - ./services/web/vite.config.ts:/app/vite.config.ts:ro
     ports:
-      - "3000:3000"
+      - "${WEB_PORT}:${WEB_PORT}"
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/api/auth/ok || exit 1"]
-      interval: 3s
-      timeout: 3s
-      retries: 15
+      test:
+        [
+          "CMD-SHELL",
+          "bun -e \"const res = await fetch('http://127.0.0.1:' + process.env.WEB_PORT + '/sign-in'); if (!res.ok) process.exit(1)\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
       start_period: 15s
-    depends_on:
-      database:
-        condition: service_healthy
 
-  api:
-    build:
-      context: ./services/api
-      dockerfile: Dockerfile
-    container_name: kizen-api
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: ${DATABASE_URL}
-      AUTH_JWKS_URL: ${AUTH_JWKS_URL}
-      PORT: ${PORT}
-    ports:
-      - "8080:8080" # Backend api exposed outside for development purposes
-    depends_on:
-      database:
-        condition: service_healthy
-      web:
-        condition: service_healthy
+  # api:
+  #   build:
+  #     context: ./services/api
+  #     dockerfile: ../../infra/dev/docker/api.Dockerfile
+  #   container_name: kizen-api
+  #   restart: unless-stopped
+  #   environment:
+  #     DATABASE_URL: ${DATABASE_URL}
+  #     AUTH_JWKS_URL: ${AUTH_JWKS_URL}
+  #     PORT: ${PORT}
+  #   ports:
+  #     - "8080:8080" # Backend api exposed outside for development purposes
+  #   depends_on:
+  #     database:
+  #       condition: service_healthy
+  #     web:
+  #       condition: service_healthy
 
 volumes:
-  postgres_data:
+  pg_data:

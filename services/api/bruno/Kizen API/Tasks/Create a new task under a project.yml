@@ -1,0 +1,197 @@
+info:
+  name: Create a new task under a project
+  type: http
+  seq: 2
+  tags:
+    - Tasks
+
+http:
+  method: POST
+  url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks"
+  params:
+    - name: workspace_id
+      value: ""
+      type: path
+    - name: project_id
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "title": "",
+        "description": "",
+        "type": "feature",
+        "status": "backlog",
+        "priority": "Critical"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 201 Response
+    description: Created task
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+        - name: project_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "title": "",
+            "description": "",
+            "type": "feature",
+            "status": "backlog",
+            "priority": "Critical"
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "id": "",
+            "project_id": "",
+            "identifier": "",
+            "title": "",
+            "description": "",
+            "type": "feature",
+            "status": "backlog",
+            "priority": "Critical",
+            "position": 0,
+            "created_at": "",
+            "updated_at": ""
+          }
+  - name: 400 Response
+    description: Malformed request or validation failure. Malformed JSON, unknown fields, invalid enum values, bad UUIDs, and rule violations (e.g. an empty PATCH) all land here. Field-level detail in `Problem.errors`.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+        - name: project_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "title": "",
+            "description": "",
+            "type": "feature",
+            "status": "backlog",
+            "priority": "Critical"
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 401 Response
+    description: Unauthorized to access the referenced resource.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+        - name: project_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "title": "",
+            "description": "",
+            "type": "feature",
+            "status": "backlog",
+            "priority": "Critical"
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 500 Response
+    description: Unexpected server failure. The response deliberately carries no internal detail; correlate via the request id in server logs.
+    request:
+      url: "{{baseUrl}}/ws/:workspace_id/p/:project_id/tasks"
+      method: POST
+      params:
+        - name: workspace_id
+          value: ""
+          type: path
+        - name: project_id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "title": "",
+            "description": "",
+            "type": "feature",
+            "status": "backlog",
+            "priority": "Critical"
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }

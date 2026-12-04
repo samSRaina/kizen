@@ -1,0 +1,33 @@
+opencollection: 1.0.0
+
+info:
+  name: Kizen API
+  version: "1"
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
+
+docs:
+  content: Single-tenant freelance project manager and time-tracker.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
+    openapi:
+      - sourceUrl: ../../../../contracts/openapi.yaml
+        groupBy: tags
+        lastSyncDate: 2026-11-20T05:37:06.799Z
+        specHash: fdba0ed938d818eb7f389c797fa2a831
+        autoCheck: true
+        autoCheckInterval: 5

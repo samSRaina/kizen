@@ -1,358 +1,139 @@
-import { useHotkey } from "@tanstack/react-hotkeys";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-	workspaceKeys,
-	workspaceMutations,
-	workspaceQueries,
-} from "@/lib/queries/workspaces";
-import type { Workspace } from "@/lib/types";
+import { Link, useLocation } from "@tanstack/react-router";
+import { Activity, Briefcase, FolderPlus, Settings } from "lucide-react";
+import { useState } from "react";
+import { CreateProjectModal } from "#/components/modals/create-project-modal";
+import { useProjectsQuery } from "#/lib/api/projects";
+import { parseWorkspaceRoute } from "#/lib/routes";
 
 interface SidebarProps {
-	isOpen?: boolean;
-	onOpenChange?: (open: boolean) => void;
+	id?: string;
+	isOpen: boolean;
+	onOpenSettings?: () => void;
 }
 
 export function Sidebar({
-	isOpen: controlledOpen,
-	onOpenChange,
+	id = "app-sidebar",
+	isOpen,
+	onOpenSettings,
 }: SidebarProps) {
-	const navigate = useNavigate();
-	const queryClient = useQueryClient();
+	const pathname = useLocation({ select: (loc) => loc.pathname });
+	const { workspaceId: activeWorkspaceId, projectId: activeProjectId } =
+		parseWorkspaceRoute(pathname);
 
-	const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-	const isOpen =
-		controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
+	const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
 
-	const [isPinned, setIsPinned] = useState(false);
-	const [isCreatingInstant, setIsCreatingInstant] = useState(false);
-	const [isCreatingCustom, setIsCreatingCustom] = useState(false);
-
-	// Custom workspace form state
-	const [customName, setCustomName] = useState("");
-	const [customRate, setCustomRate] = useState("75");
-
-	const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	const { data: workspaces = [] } = useQuery(workspaceQueries.list());
-
-	const setSidebarOpen = useCallback(
-		(open: boolean) => {
-			if (controlledOpen === undefined) {
-				setUncontrolledOpen(open);
-			}
-			onOpenChange?.(open);
-		},
-		[controlledOpen, onOpenChange],
-	);
-
-	// Hotkeys: 'b' and 'mod+b' toggle, 'Escape' closes
-	useHotkey("B", () => {
-		setSidebarOpen(!isOpen);
-	});
-	useHotkey("Mod+B", (e) => {
-		e.preventDefault();
-		setSidebarOpen(!isOpen);
-	});
-	useHotkey("Escape", () => {
-		if (isOpen) {
-			setSidebarOpen(false);
-			setIsPinned(false);
-		}
-	});
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	// Edge hover detection on the right edge of viewport
-	useEffect(() => {
-		const handleMouseMove = (e: MouseEvent) => {
-			if (isPinned) return;
-			if (e.clientX >= window.innerWidth - 16) {
-				if (closeTimeoutRef.current) {
-					clearTimeout(closeTimeoutRef.current);
-					closeTimeoutRef.current = null;
-				}
-				setSidebarOpen(true);
-			}
-		};
-
-		window.addEventListener("mousemove", handleMouseMove);
-		return () => {
-			window.removeEventListener("mousemove", handleMouseMove);
-			if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
-		};
-	}, [isPinned, setSidebarOpen]);
-
-	const handleMouseEnter = () => {
-		if (closeTimeoutRef.current) {
-			clearTimeout(closeTimeoutRef.current);
-			closeTimeoutRef.current = null;
-		}
-		setSidebarOpen(true);
-	};
-
-	const handleMouseLeave = () => {
-		if (isPinned) return;
-		closeTimeoutRef.current = setTimeout(() => {
-			setSidebarOpen(false);
-		}, 300);
-	};
-
-	// 1-Click Instant Workspace (Notion style)
-	const handleInstantWorkspace = async () => {
-		if (isCreatingInstant) return;
-		setIsCreatingInstant(true);
-		try {
-			const newWs = await workspaceMutations.create({
-				name: `Workspace ${workspaces.length + 1}`,
-				default_hourly_rate: 75,
-			});
-			queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
-			if (!isPinned) setSidebarOpen(false);
-			navigate({
-				to: "/workspaces/$workspaceId/interactions/board",
-				params: { workspaceId: newWs.id },
-			});
-		} catch (err) {
-			console.error("Failed to create instant workspace:", err);
-		} finally {
-			setIsCreatingInstant(false);
-		}
-	};
-
-	// Custom Workspace Creation
-	const handleCustomWorkspaceSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		const trimmed = customName.trim();
-		if (!trimmed || isCreatingCustom) return;
-
-		setIsCreatingCustom(true);
-		try {
-			const rate = Number.parseFloat(customRate) || 75;
-			const newWs = await workspaceMutations.create({
-				name: trimmed,
-				default_hourly_rate: rate,
-			});
-			queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
-			setCustomName("");
-			setCustomRate("75");
-			if (!isPinned) setSidebarOpen(false);
-			navigate({
-				to: "/workspaces/$workspaceId/interactions/board",
-				params: { workspaceId: newWs.id },
-			});
-		} catch (err) {
-			console.error("Failed to create workspace:", err);
-		} finally {
-			setIsCreatingCustom(false);
-		}
-	};
+	// Server state via TanStack Query
+	const { data: projects = [] } = useProjectsQuery(activeWorkspaceId);
 
 	return (
 		<>
-			{/* Right edge hover detection trigger */}
-			<div
-				aria-hidden="true"
-				onMouseEnter={() => {
-					if (!isPinned) setSidebarOpen(true);
-				}}
-				className={`sidebar-edge-trigger ${isOpen ? "pointer-events-none" : ""}`}
-			/>
-
-			{/* Floating Right Sidebar Panel */}
 			<aside
-				aria-label="Workspace Creator Sidebar"
-				onMouseEnter={handleMouseEnter}
-				onMouseLeave={handleMouseLeave}
-				className={`sidebar-panel font-mono text-xs ${isOpen ? "sidebar-panel-open" : ""}`}
-				style={{ width: "320px" }}
+				id={id}
+				className={`fixed top-9 bottom-0 left-0 z-30 w-[210px] bg-[#111114] flex flex-col justify-between select-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-in-out ${
+					isOpen ? "translate-x-0" : "-translate-x-full"
+				}`}
+				aria-label="Application Sidebar"
+				aria-hidden={!isOpen}
 			>
-				{/* Sidebar Header */}
-				<div className="sidebar-header flex items-center justify-between border-b border-border-default px-4 py-3 bg-surface-elevated/40">
-					<div className="flex items-center gap-2">
-						<span className="font-bold text-xs uppercase tracking-wider text-text-primary">
-							WORKSPACE STUDIO
-						</span>
-					</div>
-
-					<div className="flex items-center gap-1.5">
-						{/* Pin toggle */}
-						<button
-							type="button"
-							onClick={() => setIsPinned((prev) => !prev)}
-							className={`ghost-btn-sm font-bold text-[10px] uppercase tracking-wider rounded-xs ${
-								isPinned
-									? "ghost-btn-active bg-accent-primary text-accent-primary-fg"
-									: ""
-							}`}
-							title={isPinned ? "Unpin sidebar" : "Pin sidebar open"}
-						>
-							{isPinned ? "PINNED" : "PIN"}
-						</button>
-
-						{/* Close button */}
-						<button
-							type="button"
-							onClick={() => {
-								setSidebarOpen(false);
-								setIsPinned(false);
-							}}
-							className="ghost-btn-sm text-text-muted hover:text-text-primary px-2"
-							title="Close (Esc)"
-						>
-							✕
-						</button>
-					</div>
-				</div>
-
-				{/* Sidebar Content: Exclusively Options to Create Workspaces */}
-				<div className="sidebar-content flex-1 overflow-y-auto p-4 flex flex-col gap-6">
-					{/* Option 1: 1-Click Instant Workspace */}
-					<div className="flex flex-col gap-2">
-						<span className="sidebar-section-title font-bold text-[10px] uppercase tracking-wider text-text-muted">
-							INSTANT LAUNCH
-						</span>
-						<button
-							type="button"
-							onClick={handleInstantWorkspace}
-							disabled={isCreatingInstant}
-							className="w-full h-9 flex items-center justify-center gap-2 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded-xs border border-border-default bg-surface-base hover:bg-surface-elevated hover:border-text-primary text-text-primary transition-all cursor-pointer shadow-2xs disabled:opacity-50"
-						>
-							<span>
-								{isCreatingInstant ? "Creating..." : "⚡ Quick Workspace"}
-							</span>
-						</button>
-						<p className="text-[10px] text-text-muted leading-tight">
-							Instant client workspace initialized at $75/hr.
-						</p>
-					</div>
-
-					{/* Option 2: Custom Workspace Form */}
-					<div className="flex flex-col gap-2">
-						<span className="sidebar-section-title font-bold text-[10px] uppercase tracking-wider text-text-muted">
-							CUSTOM WORKSPACE
-						</span>
-						<form
-							onSubmit={handleCustomWorkspaceSubmit}
-							className="flex flex-col gap-3"
-						>
-							<div className="flex flex-col gap-1">
-								<label
-									htmlFor="custom-ws-name"
-									className="text-[10px] font-bold text-text-muted uppercase"
-								>
-									Workspace Name
-								</label>
-								<input
-									id="custom-ws-name"
-									type="text"
-									placeholder="e.g. Acme Redesign"
-									value={customName}
-									onChange={(e) => setCustomName(e.target.value)}
-									disabled={isCreatingCustom}
-									className="h-8 px-2.5 text-xs font-mono rounded-xs border border-border-default bg-surface-base text-text-primary placeholder:text-text-muted focus:border-text-primary outline-none"
-								/>
-							</div>
-
-							<div className="flex flex-col gap-1">
-								<label
-									htmlFor="custom-ws-rate"
-									className="text-[10px] font-bold text-text-muted uppercase"
-								>
-									Hourly Rate ($/hr)
-								</label>
-								<input
-									id="custom-ws-rate"
-									type="number"
-									min="0"
-									step="5"
-									placeholder="75"
-									value={customRate}
-									onChange={(e) => setCustomRate(e.target.value)}
-									disabled={isCreatingCustom}
-									className="h-8 px-2.5 text-xs font-mono rounded-xs border border-border-default bg-surface-base text-text-primary placeholder:text-text-muted focus:border-text-primary outline-none"
-								/>
-							</div>
-
-							<button
-								type="submit"
-								disabled={!customName.trim() || isCreatingCustom}
-								className="w-full h-8 mt-1 flex items-center justify-center text-xs font-mono font-bold uppercase tracking-wider rounded-xs bg-accent-primary text-accent-primary-fg hover:bg-accent-primary-hover transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
-							>
-								{isCreatingCustom ? "Creating..." : "Create Workspace"}
-							</button>
-						</form>
-					</div>
-
-					{/* Existing Workspaces Jump List */}
-					<div className="flex flex-col gap-2 pt-2 border-t border-border-default">
-						<span className="sidebar-section-title font-bold text-[10px] uppercase tracking-wider text-text-muted flex items-center justify-between">
-							<span>YOUR WORKSPACES</span>
-							<span>{workspaces.length}</span>
-						</span>
-
-						<div className="flex flex-col gap-1 max-h-48 overflow-y-auto">
-							{workspaces.map((ws: Workspace) => (
-								<button
-									key={ws.id}
-									type="button"
-									onClick={() => {
-										if (!isPinned) setSidebarOpen(false);
-										navigate({
-											to: "/workspaces/$workspaceId/interactions/board",
-											params: { workspaceId: ws.id },
-										});
-									}}
-									className="flex items-center justify-between p-2 rounded-xs border border-border-subtle bg-surface-base hover:bg-surface-elevated hover:border-border-strong text-left transition-colors cursor-pointer"
-								>
-									<span className="truncate font-semibold text-text-primary">
-										{ws.name}
-									</span>
-									<span className="text-[10px] text-text-muted shrink-0">
-										${ws.default_hourly_rate}/h
-									</span>
-								</button>
-							))}
-						</div>
-
+				{/* Top Navigation Links */}
+				<div className="flex flex-col p-2.5 gap-2.5">
+					<nav className="flex flex-col gap-0.5">
 						<Link
-							to="/workspaces"
-							onClick={() => {
-								if (!isPinned) setSidebarOpen(false);
-							}}
-							className="text-[10px] uppercase font-bold text-text-muted hover:text-text-primary text-center py-1 mt-1 hover:underline"
+							to="/ws/$workspaceId/track"
+							params={{ workspaceId: activeWorkspaceId || "default" }}
+							disabled={!activeWorkspaceId}
+							className={`w-full h-7 px-2 rounded-md text-xs flex items-center gap-2.5 transition-colors text-left ${
+								activeWorkspaceId
+									? "text-[#c4c4cc] hover:text-[#f4f4f5] hover:bg-white/[0.04] cursor-pointer"
+									: "text-[#71717a] opacity-50 cursor-not-allowed"
+							}`}
 						>
-							View All in Grid →
+							<Activity className="w-3.5 h-3.5 text-[#8e8e96]" />
+							<span>Tracking</span>
 						</Link>
-					</div>
+						<Link
+							to="/ws"
+							className="w-full h-7 px-2 rounded-md text-xs text-[#c4c4cc] hover:text-[#f4f4f5] hover:bg-white/[0.04] flex items-center gap-2.5 transition-colors cursor-pointer text-left"
+						>
+							<Briefcase className="w-3.5 h-3.5 text-[#8e8e96]" />
+							<span>Workspaces</span>
+						</Link>
+					</nav>
+
+					{/* Projects Section */}
+					{activeWorkspaceId ? (
+						<div className="pt-2 flex flex-col">
+							<div className="flex items-center justify-between px-2 py-1 text-[#71717a]">
+								<span className="text-[11px] font-normal tracking-wide">
+									Projects
+								</span>
+								<button
+									type="button"
+									onClick={() => setIsCreateProjectOpen(true)}
+									title="New project"
+									aria-label="New project"
+									className="hover:text-white transition-colors cursor-pointer p-0.5 rounded"
+								>
+									<FolderPlus className="w-3 h-3 text-[#71717a] hover:text-white" />
+								</button>
+							</div>
+
+							<div className="flex flex-col gap-0.5 mt-1">
+								{projects.map((proj) => {
+									const isActive = activeProjectId === proj.id;
+									return (
+										<Link
+											key={proj.id}
+											to="/ws/$workspaceId/p/$projectId"
+											params={{
+												workspaceId: activeWorkspaceId,
+												projectId: proj.id,
+											}}
+											className={`w-full h-7 px-2 rounded-md text-xs flex items-center gap-2 transition-colors cursor-pointer text-left truncate ${
+												isActive
+													? "bg-white/[0.08] text-white font-medium"
+													: "text-[#a1a1aa] hover:text-[#f4f4f5] hover:bg-white/[0.04]"
+											}`}
+										>
+											<span className="font-mono text-[10px] text-[#71717a]">
+												{proj.ticket_id_prefix}
+											</span>
+											<span className="truncate">{proj.name}</span>
+										</Link>
+									);
+								})}
+
+								{projects.length === 0 ? (
+									<span className="px-2 py-1 text-[11px] text-[#71717a] italic">
+										No projects yet
+									</span>
+								) : null}
+							</div>
+						</div>
+					) : null}
 				</div>
 
-				{/* Sidebar Footer */}
-				<div className="sidebar-footer px-4 py-2 border-t border-border-default bg-surface-elevated/40 text-[10px] text-text-muted flex items-center justify-between">
-					<span>[B] TOGGLE</span>
-					<span>[ESC] CLOSE</span>
+				{/* Bottom Pinned Settings */}
+				<div className="p-2.5">
+					<button
+						type="button"
+						onClick={onOpenSettings}
+						className="w-full h-7 px-2 rounded-md text-xs text-[#c4c4cc] hover:text-[#f4f4f5] hover:bg-white/[0.04] flex items-center gap-2.5 transition-colors cursor-pointer text-left"
+					>
+						<Settings className="w-3.5 h-3.5 text-[#8e8e96]" />
+						<span>Settings</span>
+					</button>
 				</div>
 			</aside>
+
+			{/* Project Creation Modal */}
+			{activeWorkspaceId ? (
+				<CreateProjectModal
+					isOpen={isCreateProjectOpen}
+					onClose={() => setIsCreateProjectOpen(false)}
+					workspaceId={activeWorkspaceId}
+				/>
+			) : null}
 		</>
 	);
 }
-
-export default Sidebar;

@@ -12,7 +12,7 @@ import (
 )
 
 type RouterConfig struct {
-	Authenticator auth.Authenticator
+	Authenticator auth.Request
 	Server        gen.StrictServerInterface
 }
 

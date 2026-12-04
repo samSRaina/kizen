@@ -1,0 +1,4 @@
+name: Localhost developement
+variables:
+  - name: baseUrl
+    value: http://localhost/api/v1
