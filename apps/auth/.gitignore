@@ -6,6 +6,10 @@ out
 dist
 *.tgz
 
+# SQLite database
+auth.db
+auth.db-*
+
 # code coverage
 coverage
 *.lcov

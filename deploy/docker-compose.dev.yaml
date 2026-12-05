@@ -1,0 +1,36 @@
+services:
+  auth:
+    build:
+      context: ../apps/auth
+      dockerfile: ../../infra/dev/docker/auth.Dockerfile
+    environment:
+      AUTH_PORT: "${AUTH_PORT:?Set AUTH_PORT}"
+      AUTH_DB_PATH: "${AUTH_DB_PATH:?Set AUTH_DB_PATH}"
+      BETTER_AUTH_URL: "${BETTER_AUTH_URL:?Set BETTER_AUTH_URL}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}"
+      TRUSTED_ORIGIN: "${TRUSTED_ORIGIN:?Set TRUSTED_ORIGIN}"
+      GITHUB_CLIENT_ID: "${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID}"
+      GITHUB_CLIENT_SECRET: "${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET}"
+    volumes:
+      - auth-data:/app/data
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const response = await fetch('http://127.0.0.1:' + process.env.AUTH_PORT + '/api/auth/ok'); process.exit(response.ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 10
+
+  web:
+    build:
+      context: ../apps/web
+      dockerfile: ../../infra/dev/docker/web.Dockerfile
+    ports:
+      - "127.0.0.1:${WEB_PORT:?Set WEB_PORT in apps/auth/.env}:3000"
+    environment:
+      AUTH_INTERNAL_URL: "http://auth:${AUTH_PORT:?Set AUTH_PORT}"
+    depends_on:
+      auth:
+        condition: service_healthy
+
+volumes:
+  auth-data:

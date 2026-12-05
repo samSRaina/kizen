@@ -1,0 +1,13 @@
+node_modules
+.git
+.env
+.env.*
+auth.db*
+out
+dist
+coverage
+logs
+*.log
+*.tsbuildinfo
+.DS_Store
+README.md
