@@ -28,7 +28,7 @@ body {
   .auth-sidebar {
     display: none;
     flex-shrink: 0;
-    background-color: #070709;
+    aspect-ratio: auto;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
   }
 
@@ -393,9 +393,7 @@ body {
   @media (min-width: 1024px) {
     .auth-sidebar {
       display: block;
-      width: 31%;
-      min-width: 280px;
-      max-width: 440px;
+      width: 45%;
     }
   }
 }
@@ -409,5 +407,71 @@ body {
 @keyframes auth-pulse {
   50% {
     opacity: 0.5;
+  }
+}
+
+/* Native modal dialog scroll containment and backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+/* Scoped dark UI for authenticated shell so /sign-in and /sign-up remain unstyled */
+.kizen-shell {
+  color-scheme: dark;
+  background-color: #070708;
+  color: #ededef;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --scrollbar-thumb: #686872;
+  --scrollbar-thumb-hover: #8e8e96;
+  --scrollbar-track: transparent;
+}
+
+.kizen-shell * {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+.kizen-shell ::selection {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+/* Form fields auto-fit content support */
+.field-sizing-content {
+  field-sizing: content;
+  min-block-size: 1.5lh;
+  max-block-size: 8lh;
+}
+
+@supports not (scrollbar-color: auto) {
+  .kizen-shell * {
+    scrollbar-width: auto;
+  }
+
+  .kizen-shell ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .kizen-shell ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .kizen-shell ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+  }
+
+  .kizen-shell ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
   }
 }

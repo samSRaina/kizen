@@ -9,14 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedWsIndexRouteImport } from './routes/_authenticated/ws/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AuthenticatedWsWorkspaceIdIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/index'
+import { Route as AuthenticatedWsWorkspaceIdTrackIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/track/index'
+import { Route as AuthenticatedWsWorkspaceIdPProjectIdIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/p/$projectId/index'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -29,41 +33,108 @@ const SignUpRoute = SignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedWsIndexRoute = AuthenticatedWsIndexRouteImport.update({
+  id: '/ws/',
+  path: '/ws/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedWsWorkspaceIdIndexRoute =
+  AuthenticatedWsWorkspaceIdIndexRouteImport.update({
+    id: '/ws/$workspaceId/',
+    path: '/ws/$workspaceId/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedWsWorkspaceIdTrackIndexRoute =
+  AuthenticatedWsWorkspaceIdTrackIndexRouteImport.update({
+    id: '/ws/$workspaceId/track/',
+    path: '/ws/$workspaceId/track/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedWsWorkspaceIdPProjectIdIndexRoute =
+  AuthenticatedWsWorkspaceIdPProjectIdIndexRouteImport.update({
+    id: '/ws/$workspaceId/p/$projectId/',
+    path: '/ws/$workspaceId/p/$projectId/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthenticatedIndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/ws/': typeof AuthenticatedWsIndexRoute
+  '/ws/$workspaceId/': typeof AuthenticatedWsWorkspaceIdIndexRoute
+  '/ws/$workspaceId/track/': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
+  '/ws/$workspaceId/p/$projectId/': typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/': typeof AuthenticatedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/ws': typeof AuthenticatedWsIndexRoute
+  '/ws/$workspaceId': typeof AuthenticatedWsWorkspaceIdIndexRoute
+  '/ws/$workspaceId/track': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
+  '/ws/$workspaceId/p/$projectId': typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_authenticated/ws/': typeof AuthenticatedWsIndexRoute
+  '/_authenticated/ws/$workspaceId/': typeof AuthenticatedWsWorkspaceIdIndexRoute
+  '/_authenticated/ws/$workspaceId/track/': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
+  '/_authenticated/ws/$workspaceId/p/$projectId/': typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/sign-up' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/api/auth/$'
+    | '/ws/'
+    | '/ws/$workspaceId/'
+    | '/ws/$workspaceId/track/'
+    | '/ws/$workspaceId/p/$projectId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/sign-up' | '/api/auth/$'
-  id: '__root__' | '/' | '/sign-in' | '/sign-up' | '/api/auth/$'
+  to:
+    | '/sign-in'
+    | '/sign-up'
+    | '/'
+    | '/api/auth/$'
+    | '/ws'
+    | '/ws/$workspaceId'
+    | '/ws/$workspaceId/track'
+    | '/ws/$workspaceId/p/$projectId'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/sign-in'
+    | '/sign-up'
+    | '/_authenticated/'
+    | '/api/auth/$'
+    | '/_authenticated/ws/'
+    | '/_authenticated/ws/$workspaceId/'
+    | '/_authenticated/ws/$workspaceId/track/'
+    | '/_authenticated/ws/$workspaceId/p/$projectId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -71,11 +142,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -92,6 +163,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/': {
+      id: '/_authenticated/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/ws/': {
+      id: '/_authenticated/ws/'
+      path: '/ws'
+      fullPath: '/ws/'
+      preLoaderRoute: typeof AuthenticatedWsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -99,11 +184,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/ws/$workspaceId/': {
+      id: '/_authenticated/ws/$workspaceId/'
+      path: '/ws/$workspaceId'
+      fullPath: '/ws/$workspaceId/'
+      preLoaderRoute: typeof AuthenticatedWsWorkspaceIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/ws/$workspaceId/track/': {
+      id: '/_authenticated/ws/$workspaceId/track/'
+      path: '/ws/$workspaceId/track'
+      fullPath: '/ws/$workspaceId/track/'
+      preLoaderRoute: typeof AuthenticatedWsWorkspaceIdTrackIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/ws/$workspaceId/p/$projectId/': {
+      id: '/_authenticated/ws/$workspaceId/p/$projectId/'
+      path: '/ws/$workspaceId/p/$projectId'
+      fullPath: '/ws/$workspaceId/p/$projectId/'
+      preLoaderRoute: typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
+interface AuthenticatedRouteChildren {
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedWsIndexRoute: typeof AuthenticatedWsIndexRoute
+  AuthenticatedWsWorkspaceIdIndexRoute: typeof AuthenticatedWsWorkspaceIdIndexRoute
+  AuthenticatedWsWorkspaceIdTrackIndexRoute: typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
+  AuthenticatedWsWorkspaceIdPProjectIdIndexRoute: typeof AuthenticatedWsWorkspaceIdPProjectIdIndexRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedWsIndexRoute: AuthenticatedWsIndexRoute,
+  AuthenticatedWsWorkspaceIdIndexRoute: AuthenticatedWsWorkspaceIdIndexRoute,
+  AuthenticatedWsWorkspaceIdTrackIndexRoute:
+    AuthenticatedWsWorkspaceIdTrackIndexRoute,
+  AuthenticatedWsWorkspaceIdPProjectIdIndexRoute:
+    AuthenticatedWsWorkspaceIdPProjectIdIndexRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

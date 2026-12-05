@@ -1,21 +1,16 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AuthPortal } from "#/components/auth-portal";
 import { sessionQueryOptions } from "#/lib/auth-queries";
-
-interface AuthSearch {
-	error?: string;
-}
+import { validateAuthSearch } from "#/lib/auth-redirect";
 
 export const Route = createFileRoute("/sign-up")({
-	validateSearch: (search: Record<string, unknown>): AuthSearch => ({
-		error: typeof search.error === "string" ? search.error : undefined,
-	}),
-	beforeLoad: async ({ context }) => {
+	validateSearch: validateAuthSearch,
+	beforeLoad: async ({ context, search }) => {
 		const session = await context.queryClient.ensureQueryData(
 			sessionQueryOptions(),
 		);
 		if (session?.user) {
-			throw redirect({ to: "/" });
+			throw redirect({ href: search.redirect ?? "/" });
 		}
 	},
 	head: () => ({
@@ -25,6 +20,6 @@ export const Route = createFileRoute("/sign-up")({
 });
 
 function SignUpRoute() {
-	const { error } = Route.useSearch();
-	return <AuthPortal mode="sign-up" initialError={error} />;
+	const { error, redirect: returnTo } = Route.useSearch();
+	return <AuthPortal mode="sign-up" initialError={error} returnTo={returnTo} />;
 }

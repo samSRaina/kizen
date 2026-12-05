@@ -6,6 +6,7 @@ import viteReact from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
 const rootEnvDir = path.resolve(import.meta.dirname, "../..");
+const authEnvDir = path.resolve(import.meta.dirname, "../auth");
 
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, rootEnvDir, "");
@@ -13,6 +14,10 @@ export default defineConfig(({ mode }) => {
 		if (process.env[key] === undefined) {
 			process.env[key] = value;
 		}
+	}
+	const { AUTH_PORT } = loadEnv(mode, authEnvDir, "AUTH_PORT");
+	if (process.env.AUTH_PORT === undefined && AUTH_PORT) {
+		process.env.AUTH_PORT = AUTH_PORT;
 	}
 
 	return {

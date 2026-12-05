@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { MagneticAscii } from "#/components/magnetic-ascii";
 import { authClient } from "#/lib/auth-client";
 
 export type AuthPortalMode = "sign-in" | "sign-up";
@@ -7,6 +8,7 @@ export type AuthPortalMode = "sign-in" | "sign-up";
 interface AuthPortalProps {
 	mode: AuthPortalMode;
 	initialError?: string;
+	returnTo?: string;
 }
 
 const PORTAL_COPY: Record<
@@ -91,7 +93,7 @@ const SPINNER_ICON = (
 	</svg>
 );
 
-export function AuthPortal({ mode, initialError }: AuthPortalProps) {
+export function AuthPortal({ mode, initialError, returnTo }: AuthPortalProps) {
 	const [isPending, setIsPending] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(
 		initialError ?? null,
@@ -108,10 +110,12 @@ export function AuthPortal({ mode, initialError }: AuthPortalProps) {
 
 		try {
 			const origin = window.location.origin;
+			const errorCallback = new URL(`/${mode}`, origin);
+			if (returnTo) errorCallback.searchParams.set("redirect", returnTo);
 			const result = await authClient.signIn.social({
 				provider: "github",
-				callbackURL: `${origin}/`,
-				errorCallbackURL: `${origin}/${mode}`,
+				callbackURL: new URL(returnTo ?? "/", origin).href,
+				errorCallbackURL: errorCallback.href,
 			});
 
 			if (result?.error) {
@@ -133,7 +137,7 @@ export function AuthPortal({ mode, initialError }: AuthPortalProps) {
 
 	return (
 		<div className="auth-shell">
-			<aside aria-hidden="true" className="auth-sidebar" />
+			<MagneticAscii className="auth-sidebar" />
 
 			<div className="auth-pane">
 				<header className="auth-topbar">
@@ -167,7 +171,11 @@ export function AuthPortal({ mode, initialError }: AuthPortalProps) {
 
 						<p className="auth-switch">
 							{copy.switchPrompt}{" "}
-							<Link to={copy.switchTo} className="auth-switch-link">
+							<Link
+								to={copy.switchTo}
+								search={{ redirect: returnTo }}
+								className="auth-switch-link"
+							>
 								{copy.switchLabel}
 							</Link>
 							.

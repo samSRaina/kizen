@@ -1,11 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { authClient } from "#/lib/auth-client";
 import { authQueryKeys, useSessionQuery } from "#/lib/auth-queries";
 
 export default function BetterAuthHeader() {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	const { data: session, isPending } = useSessionQuery();
 	const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -15,10 +16,11 @@ export default function BetterAuthHeader() {
 		}
 		setIsSigningOut(true);
 		try {
-			await authClient.signOut();
-			await queryClient.invalidateQueries({
-				queryKey: authQueryKeys.session(),
-			});
+			const result = await authClient.signOut();
+			if (result.error) return;
+			await queryClient.cancelQueries({ queryKey: authQueryKeys.session() });
+			queryClient.setQueryData(authQueryKeys.session(), null);
+			await router.invalidate();
 		} finally {
 			setIsSigningOut(false);
 		}
