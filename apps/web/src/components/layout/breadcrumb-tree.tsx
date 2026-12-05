@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { CreateProjectModal } from "#/components/modals/create-project-modal";
 import { CreateWorkspaceModal } from "#/components/modals/create-workspace-modal";
 import { useDismissableMenu } from "#/hooks/use-dismissable-menu";
+import { projectApiAvailable } from "#/lib/api/client";
 import { useProjectsQuery } from "#/lib/api/projects";
 import { useWorkspacesQuery } from "#/lib/api/workspaces";
 import { parseWorkspaceRoute } from "#/lib/routes";
@@ -31,7 +32,9 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 
 	// Server state via TanStack Query
 	const { data: workspaces = [] } = useWorkspacesQuery();
-	const { data: projects = [] } = useProjectsQuery(activeWorkspaceId);
+	const { data: projects = [] } = useProjectsQuery(
+		projectApiAvailable ? activeWorkspaceId : null,
+	);
 
 	const currentWorkspace = activeWorkspaceId
 		? (workspaces.find((w) => w.id === activeWorkspaceId) ?? {
@@ -41,7 +44,7 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 		: null;
 
 	const currentProject =
-		activeWorkspaceId && activeProjectId
+		projectApiAvailable && activeWorkspaceId && activeProjectId
 			? (projects.find((p) => p.id === activeProjectId) ?? {
 					id: activeProjectId,
 					name: activeProjectId,

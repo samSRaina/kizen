@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { queryKeys } from "#/lib/api/query-keys";
 import { authClient } from "#/lib/auth-client";
 import { authQueryKeys, useSessionQuery } from "#/lib/auth-queries";
 
@@ -18,8 +19,12 @@ export default function BetterAuthHeader() {
 		try {
 			const result = await authClient.signOut();
 			if (result.error) return;
-			await queryClient.cancelQueries({ queryKey: authQueryKeys.session() });
+			await Promise.all([
+				queryClient.cancelQueries({ queryKey: authQueryKeys.session() }),
+				queryClient.cancelQueries({ queryKey: queryKeys.workspaces.all }),
+			]);
 			queryClient.setQueryData(authQueryKeys.session(), null);
+			queryClient.removeQueries({ queryKey: queryKeys.workspaces.all });
 			await router.invalidate();
 		} finally {
 			setIsSigningOut(false);

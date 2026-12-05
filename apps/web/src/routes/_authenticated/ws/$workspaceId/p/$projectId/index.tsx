@@ -9,13 +9,13 @@ import {
 } from "react";
 import { KanbanBoard } from "#/components/kanban/kanban-board";
 import { WorkspaceUnavailable } from "#/components/shared/workspace-unavailable";
-import { workspaceApiAvailable } from "#/lib/api/client";
+import { projectApiAvailable } from "#/lib/api/client";
 import { useProjectQuery, useUpdateProjectMutation } from "#/lib/api/projects";
 
 export const Route = createFileRoute(
 	"/_authenticated/ws/$workspaceId/p/$projectId/",
 )({
-	component: workspaceApiAvailable
+	component: projectApiAvailable
 		? ProjectKanbanPage
 		: () => <WorkspaceUnavailable title="Project" />,
 });

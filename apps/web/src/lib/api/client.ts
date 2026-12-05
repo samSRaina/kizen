@@ -1,10 +1,39 @@
-export const workspaceApiAvailable = false;
-export const workspaceApiUnavailableMessage =
-	"The workspace API is unavailable. Workspace data and changes will be available once it is connected.";
+export const projectApiAvailable = false;
+export const trackingApiAvailable = false;
+
+export class ApiError extends Error {
+	constructor(
+		public readonly status: number,
+		message: string,
+	) {
+		super(message);
+	}
+}
 
 export async function apiFetch<T>(
-	_path: string,
-	_options?: RequestInit,
+	path: string,
+	options?: RequestInit,
 ): Promise<T> {
-	throw new Error(workspaceApiUnavailableMessage);
+	const headers = new Headers(options?.headers);
+	if (options?.body) headers.set("Content-Type", "application/json");
+	const response = await fetch(`/api${path}`, {
+		...options,
+		headers,
+		credentials: "same-origin",
+		mode: "same-origin",
+		redirect: "error",
+	});
+	if (!response.ok) {
+		const message =
+			response.status === 401
+				? "Your session has expired. Sign in again."
+				: response.status === 404
+					? "Workspace not found."
+					: response.status >= 500
+						? "Workspace service unavailable. Try again."
+						: (await response.text()).trim() || "Workspace request failed.";
+		throw new ApiError(response.status, message);
+	}
+	if (response.status === 204) return undefined as T;
+	return response.json() as Promise<T>;
 }

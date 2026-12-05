@@ -12,7 +12,7 @@ import {
 import { type FormEvent, useMemo, useState } from "react";
 import { ReferenceCard } from "#/components/common/reference-card";
 import { WorkspaceUnavailable } from "#/components/shared/workspace-unavailable";
-import { workspaceApiAvailable } from "#/lib/api/client";
+import { trackingApiAvailable } from "#/lib/api/client";
 import {
 	usePauseTrackMutation,
 	useResumeTrackMutation,
@@ -24,7 +24,7 @@ import { useWorkspaceQuery } from "#/lib/api/workspaces";
 import type { Track } from "#/lib/types";
 
 export const Route = createFileRoute("/_authenticated/ws/$workspaceId/track/")({
-	component: workspaceApiAvailable
+	component: trackingApiAvailable
 		? WorkspaceTrackingPage
 		: () => <WorkspaceUnavailable title="Tracking" />,
 });

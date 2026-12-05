@@ -9,16 +9,22 @@ import type {
 	UpdateWorkspaceRequest,
 	Workspace,
 } from "#/lib/types";
-import { apiFetch } from "./client";
+import { type AuthSession, authQueryKeys } from "#/lib/auth-queries";
+import { ApiError, apiFetch } from "./client";
 import { queryKeys } from "./query-keys";
 
 // Query functions
-export async function fetchWorkspaces(): Promise<Workspace[]> {
-	return apiFetch<Workspace[]>("/ws");
+export async function fetchWorkspaces(
+	signal?: AbortSignal,
+): Promise<Workspace[]> {
+	return apiFetch<Workspace[]>("/ws", { signal });
 }
 
-export async function fetchWorkspace(id: string): Promise<Workspace> {
-	return apiFetch<Workspace>(`/ws/${id}`);
+export async function fetchWorkspace(
+	id: string,
+	signal?: AbortSignal,
+): Promise<Workspace> {
+	return apiFetch<Workspace>(`/ws/${encodeURIComponent(id)}`, { signal });
 }
 
 // Hook: list all workspaces
@@ -27,7 +33,9 @@ export function useWorkspacesQuery(
 ) {
 	return useQuery({
 		queryKey: queryKeys.workspaces.list(),
-		queryFn: fetchWorkspaces,
+		queryFn: ({ signal }) => fetchWorkspaces(signal),
+		retry: (count, error) =>
+			!(error instanceof ApiError && error.status < 500) && count < 2,
 		staleTime: 1000 * 60 * 2, // 2 minutes
 		...options,
 	});
@@ -40,11 +48,13 @@ export function useWorkspaceQuery(
 ) {
 	return useQuery({
 		queryKey: queryKeys.workspaces.detail(id || ""),
-		queryFn: () => {
+		queryFn: ({ signal }) => {
 			if (!id) throw new Error("Workspace ID is required");
-			return fetchWorkspace(id);
+			return fetchWorkspace(id, signal);
 		},
 		enabled: Boolean(id),
+		retry: (count, error) =>
+			!(error instanceof ApiError && error.status < 500) && count < 2,
 		staleTime: 1000 * 60 * 2,
 		...options,
 	});
@@ -61,13 +71,14 @@ export function useCreateWorkspaceMutation() {
 				body: JSON.stringify(data),
 			}),
 		onSuccess: (newWs) => {
-			queryClient.invalidateQueries({
+			const session = queryClient.getQueryData<AuthSession | null>(
+				authQueryKeys.session(),
+			);
+			if (session?.user.id !== newWs.owner_id) return;
+			queryClient.setQueryData(queryKeys.workspaces.detail(newWs.id), newWs);
+			void queryClient.invalidateQueries({
 				queryKey: queryKeys.workspaces.list(),
 			});
-			queryClient.setQueryData<Workspace[]>(
-				queryKeys.workspaces.list(),
-				(old) => (old ? [newWs, ...old] : [newWs]),
-			);
 		},
 	});
 }

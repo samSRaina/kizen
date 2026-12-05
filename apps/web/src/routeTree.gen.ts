@@ -13,8 +13,10 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as ApiWsRouteImport } from './routes/api/ws'
 import { Route as AuthenticatedWsIndexRouteImport } from './routes/_authenticated/ws/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiWsWorkspaceIdRouteImport } from './routes/api/ws.$workspaceId'
 import { Route as AuthenticatedWsWorkspaceIdIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/index'
 import { Route as AuthenticatedWsWorkspaceIdTrackIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/track/index'
 import { Route as AuthenticatedWsWorkspaceIdPProjectIdIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/p/$projectId/index'
@@ -38,6 +40,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const ApiWsRoute = ApiWsRouteImport.update({
+  id: '/api/ws',
+  path: '/api/ws',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedWsIndexRoute = AuthenticatedWsIndexRouteImport.update({
   id: '/ws/',
   path: '/ws/',
@@ -47,6 +54,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWsWorkspaceIdRoute = ApiWsWorkspaceIdRouteImport.update({
+  id: '/$workspaceId',
+  path: '/$workspaceId',
+  getParentRoute: () => ApiWsRoute,
 } as any)
 const AuthenticatedWsWorkspaceIdIndexRoute =
   AuthenticatedWsWorkspaceIdIndexRouteImport.update({
@@ -71,7 +83,9 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/api/ws': typeof ApiWsRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/ws/$workspaceId': typeof ApiWsWorkspaceIdRoute
   '/ws/': typeof AuthenticatedWsIndexRoute
   '/ws/$workspaceId/': typeof AuthenticatedWsWorkspaceIdIndexRoute
   '/ws/$workspaceId/track/': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
@@ -80,8 +94,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/api/ws': typeof ApiWsRouteWithChildren
   '/': typeof AuthenticatedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/ws/$workspaceId': typeof ApiWsWorkspaceIdRoute
   '/ws': typeof AuthenticatedWsIndexRoute
   '/ws/$workspaceId': typeof AuthenticatedWsWorkspaceIdIndexRoute
   '/ws/$workspaceId/track': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
@@ -92,8 +108,10 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/api/ws': typeof ApiWsRouteWithChildren
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/ws/$workspaceId': typeof ApiWsWorkspaceIdRoute
   '/_authenticated/ws/': typeof AuthenticatedWsIndexRoute
   '/_authenticated/ws/$workspaceId/': typeof AuthenticatedWsWorkspaceIdIndexRoute
   '/_authenticated/ws/$workspaceId/track/': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
@@ -105,7 +123,9 @@ export interface FileRouteTypes {
     | '/'
     | '/sign-in'
     | '/sign-up'
+    | '/api/ws'
     | '/api/auth/$'
+    | '/api/ws/$workspaceId'
     | '/ws/'
     | '/ws/$workspaceId/'
     | '/ws/$workspaceId/track/'
@@ -114,8 +134,10 @@ export interface FileRouteTypes {
   to:
     | '/sign-in'
     | '/sign-up'
+    | '/api/ws'
     | '/'
     | '/api/auth/$'
+    | '/api/ws/$workspaceId'
     | '/ws'
     | '/ws/$workspaceId'
     | '/ws/$workspaceId/track'
@@ -125,8 +147,10 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/sign-in'
     | '/sign-up'
+    | '/api/ws'
     | '/_authenticated/'
     | '/api/auth/$'
+    | '/api/ws/$workspaceId'
     | '/_authenticated/ws/'
     | '/_authenticated/ws/$workspaceId/'
     | '/_authenticated/ws/$workspaceId/track/'
@@ -137,6 +161,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  ApiWsRoute: typeof ApiWsRouteWithChildren
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -170,6 +195,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/api/ws': {
+      id: '/api/ws'
+      path: '/api/ws'
+      fullPath: '/api/ws'
+      preLoaderRoute: typeof ApiWsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/ws/': {
       id: '/_authenticated/ws/'
       path: '/ws'
@@ -183,6 +215,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/ws/$workspaceId': {
+      id: '/api/ws/$workspaceId'
+      path: '/$workspaceId'
+      fullPath: '/api/ws/$workspaceId'
+      preLoaderRoute: typeof ApiWsWorkspaceIdRouteImport
+      parentRoute: typeof ApiWsRoute
     }
     '/_authenticated/ws/$workspaceId/': {
       id: '/_authenticated/ws/$workspaceId/'
@@ -230,10 +269,21 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface ApiWsRouteChildren {
+  ApiWsWorkspaceIdRoute: typeof ApiWsWorkspaceIdRoute
+}
+
+const ApiWsRouteChildren: ApiWsRouteChildren = {
+  ApiWsWorkspaceIdRoute: ApiWsWorkspaceIdRoute,
+}
+
+const ApiWsRouteWithChildren = ApiWsRoute._addFileChildren(ApiWsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  ApiWsRoute: ApiWsRouteWithChildren,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

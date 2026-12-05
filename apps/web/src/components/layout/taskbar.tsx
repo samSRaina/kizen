@@ -1,7 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { Home, MoreVertical } from "lucide-react";
+import { MoreVertical } from "lucide-react";
 import BetterAuthHeader from "#/integrations/better-auth/header-user";
-import { workspaceApiAvailable } from "#/lib/api/client";
 import { BreadcrumbTree } from "./breadcrumb-tree";
 
 interface TaskbarProps {
@@ -58,17 +56,7 @@ export function Taskbar({
 				</button>
 
 				{/* {Home symbol} / {workspaces toggle} / {projects toggle} */}
-				{workspaceApiAvailable ? (
-					<BreadcrumbTree onOpenCreateWorkspace={onOpenCreateWorkspace} />
-				) : (
-					<Link
-						to="/"
-						aria-label="Home"
-						className="p-1 text-[#8e8e96] hover:text-white"
-					>
-						<Home className="size-3.5" />
-					</Link>
-				)}
+				<BreadcrumbTree onOpenCreateWorkspace={onOpenCreateWorkspace} />
 			</div>
 
 			{/* Right controls: User Profile & Actions */}

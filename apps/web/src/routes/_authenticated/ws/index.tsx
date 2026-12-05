@@ -10,14 +10,10 @@ import { useState } from "react";
 import { ReferenceBanner } from "#/components/common/reference-banner";
 import { ReferenceCard } from "#/components/common/reference-card";
 import { CreateWorkspaceModal } from "#/components/modals/create-workspace-modal";
-import { WorkspaceUnavailable } from "#/components/shared/workspace-unavailable";
-import { workspaceApiAvailable } from "#/lib/api/client";
 import { useWorkspacesQuery } from "#/lib/api/workspaces";
 
 export const Route = createFileRoute("/_authenticated/ws/")({
-	component: workspaceApiAvailable
-		? WorkspacesDirectoryPage
-		: () => <WorkspaceUnavailable title="Workspaces" />,
+	component: WorkspacesDirectoryPage,
 });
 
 const WORKSPACES_SKELETON = (

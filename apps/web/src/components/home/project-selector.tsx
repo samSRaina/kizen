@@ -1,6 +1,7 @@
 import { ChevronDown, FolderGit2, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useDismissableMenu } from "#/hooks/use-dismissable-menu";
+import { projectApiAvailable } from "#/lib/api/client";
 import { useProjectsQuery } from "#/lib/api/projects";
 import { useWorkspacesQuery } from "#/lib/api/workspaces";
 
@@ -21,8 +22,9 @@ export function ProjectSelector({
 
 	const { data: workspaces = [] } = useWorkspacesQuery();
 	const activeWorkspaceId = propWorkspaceId || workspaces[0]?.id;
-	const { data: projects = [], isLoading } =
-		useProjectsQuery(activeWorkspaceId);
+	const { data: projects = [], isLoading } = useProjectsQuery(
+		projectApiAvailable ? activeWorkspaceId : null,
+	);
 
 	const selectedProject = selectedProjectId
 		? projects.find((p) => p.id === selectedProjectId)
