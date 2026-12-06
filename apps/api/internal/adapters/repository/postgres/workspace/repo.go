@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/samsraina/kizen/internal/adapters/postgres/gen"
+	"github.com/samsraina/kizen/internal/adapters/repository/postgres/gen"
 	domain "github.com/samsraina/kizen/internal/domain/workspace"
 )
 

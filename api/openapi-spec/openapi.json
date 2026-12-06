@@ -4,8 +4,20 @@
     "title": "Kizen API",
     "version": "0.1.0"
   },
+  "servers": [
+    {
+      "url": "http://localhost:8080/api/v1",
+      "description": "Local development"
+    }
+  ],
   "paths": {
     "/healthz": {
+      "servers": [
+        {
+          "url": "/",
+          "description": "API origin"
+        }
+      ],
       "get": {
         "operationId": "getHealth",
         "security": [],
@@ -45,7 +57,7 @@
         }
       }
     },
-    "/api/ws": {
+    "/ws": {
       "get": {
         "operationId": "listWorkspaces",
         "security": [
@@ -190,7 +202,7 @@
         }
       }
     },
-    "/api/ws/{id}": {
+    "/ws/{id}": {
       "get": {
         "operationId": "getWorkspace",
         "security": [

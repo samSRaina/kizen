@@ -5,11 +5,17 @@ package gen
 
 import (
 	"bytes"
+	"compress/flate"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"net/http"
+	"net/url"
+	"path"
+	"strings"
 	"time"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
 	"github.com/oapi-codegen/runtime"
 )
@@ -38,39 +44,24 @@ type CreateWorkspaceJSONRequestBody = CreateWorkspace
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
-	// (GET /api/ws)
-	ListWorkspaces(w http.ResponseWriter, r *http.Request)
-
-	// (POST /api/ws)
-	CreateWorkspace(w http.ResponseWriter, r *http.Request)
-
-	// (GET /api/ws/{id})
-	GetWorkspace(w http.ResponseWriter, r *http.Request, id string)
-
 	// (GET /healthz)
 	GetHealth(w http.ResponseWriter, r *http.Request)
 
 	// (HEAD /healthz)
 	HeadHealth(w http.ResponseWriter, r *http.Request)
+
+	// (GET /ws)
+	ListWorkspaces(w http.ResponseWriter, r *http.Request)
+
+	// (POST /ws)
+	CreateWorkspace(w http.ResponseWriter, r *http.Request)
+
+	// (GET /ws/{id})
+	GetWorkspace(w http.ResponseWriter, r *http.Request, id string)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
-
-// (GET /api/ws)
-func (_ Unimplemented) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// (POST /api/ws)
-func (_ Unimplemented) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// (GET /api/ws/{id})
-func (_ Unimplemented) GetWorkspace(w http.ResponseWriter, r *http.Request, id string) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
 
 // (GET /healthz)
 func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +73,21 @@ func (_ Unimplemented) HeadHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// (GET /ws)
+func (_ Unimplemented) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (POST /ws)
+func (_ Unimplemented) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (GET /ws/{id})
+func (_ Unimplemented) GetWorkspace(w http.ResponseWriter, r *http.Request, id string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ServerInterfaceWrapper converts contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler            ServerInterface
@@ -90,6 +96,34 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetHealth operation middleware
+func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// HeadHealth operation middleware
+func (siw *ServerInterfaceWrapper) HeadHealth(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.HeadHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ListWorkspaces operation middleware
 func (siw *ServerInterfaceWrapper) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
@@ -136,34 +170,6 @@ func (siw *ServerInterfaceWrapper) GetWorkspace(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetWorkspace(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetHealth operation middleware
-func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetHealth(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// HeadHealth operation middleware
-func (siw *ServerInterfaceWrapper) HeadHealth(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.HeadHealth(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -294,16 +300,68 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Head(options.BaseURL+"/healthz", wrapper.HeadHealth)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/api/ws", wrapper.ListWorkspaces)
+		r.Get(options.BaseURL+"/ws", wrapper.ListWorkspaces)
 	})
 	r.Group(func(r chi.Router) {
-		r.Post(options.BaseURL+"/api/ws", wrapper.CreateWorkspace)
+		r.Post(options.BaseURL+"/ws", wrapper.CreateWorkspace)
 	})
 	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/api/ws/{id}", wrapper.GetWorkspace)
+		r.Get(options.BaseURL+"/ws/{id}", wrapper.GetWorkspace)
 	})
 
 	return r
+}
+
+type GetHealthRequestObject struct {
+}
+
+type GetHealthResponseObject interface {
+	VisitGetHealthResponse(w http.ResponseWriter) error
+}
+
+type GetHealth204Response struct {
+}
+
+func (response GetHealth204Response) VisitGetHealthResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetHealth503TextResponse string
+
+func (response GetHealth503TextResponse) VisitGetHealthResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(503)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type HeadHealthRequestObject struct {
+}
+
+type HeadHealthResponseObject interface {
+	VisitHeadHealthResponse(w http.ResponseWriter) error
+}
+
+type HeadHealth204Response struct {
+}
+
+func (response HeadHealth204Response) VisitHeadHealthResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type HeadHealth503TextResponse string
+
+func (response HeadHealth503TextResponse) VisitHeadHealthResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(503)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
 }
 
 type ListWorkspacesRequestObject struct {
@@ -514,75 +572,23 @@ func (response GetWorkspace502TextResponse) VisitGetWorkspaceResponse(w http.Res
 	return err
 }
 
-type GetHealthRequestObject struct {
-}
-
-type GetHealthResponseObject interface {
-	VisitGetHealthResponse(w http.ResponseWriter) error
-}
-
-type GetHealth204Response struct {
-}
-
-func (response GetHealth204Response) VisitGetHealthResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
-}
-
-type GetHealth503TextResponse string
-
-func (response GetHealth503TextResponse) VisitGetHealthResponse(w http.ResponseWriter) error {
-
-	w.Header().Set("Content-Type", "text/plain")
-	w.WriteHeader(503)
-
-	_, err := w.Write([]byte(fmt.Sprint(response)))
-	return err
-}
-
-type HeadHealthRequestObject struct {
-}
-
-type HeadHealthResponseObject interface {
-	VisitHeadHealthResponse(w http.ResponseWriter) error
-}
-
-type HeadHealth204Response struct {
-}
-
-func (response HeadHealth204Response) VisitHeadHealthResponse(w http.ResponseWriter) error {
-	w.WriteHeader(204)
-	return nil
-}
-
-type HeadHealth503TextResponse string
-
-func (response HeadHealth503TextResponse) VisitHeadHealthResponse(w http.ResponseWriter) error {
-
-	w.Header().Set("Content-Type", "text/plain")
-	w.WriteHeader(503)
-
-	_, err := w.Write([]byte(fmt.Sprint(response)))
-	return err
-}
-
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
-
-	// (GET /api/ws)
-	ListWorkspaces(ctx context.Context, request ListWorkspacesRequestObject) (ListWorkspacesResponseObject, error)
-
-	// (POST /api/ws)
-	CreateWorkspace(ctx context.Context, request CreateWorkspaceRequestObject) (CreateWorkspaceResponseObject, error)
-
-	// (GET /api/ws/{id})
-	GetWorkspace(ctx context.Context, request GetWorkspaceRequestObject) (GetWorkspaceResponseObject, error)
 
 	// (GET /healthz)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
 
 	// (HEAD /healthz)
 	HeadHealth(ctx context.Context, request HeadHealthRequestObject) (HeadHealthResponseObject, error)
+
+	// (GET /ws)
+	ListWorkspaces(ctx context.Context, request ListWorkspacesRequestObject) (ListWorkspacesResponseObject, error)
+
+	// (POST /ws)
+	CreateWorkspace(ctx context.Context, request CreateWorkspaceRequestObject) (CreateWorkspaceResponseObject, error)
+
+	// (GET /ws/{id})
+	GetWorkspace(ctx context.Context, request GetWorkspaceRequestObject) (GetWorkspaceResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -625,6 +631,54 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetHealth operation middleware
+func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
+	var request GetHealthRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHealth(ctx, request.(GetHealthRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHealth")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
+		if err := validResponse.VisitGetHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// HeadHealth operation middleware
+func (sh *strictHandler) HeadHealth(w http.ResponseWriter, r *http.Request) {
+	var request HeadHealthRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.HeadHealth(ctx, request.(HeadHealthRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "HeadHealth")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(HeadHealthResponseObject); ok {
+		if err := validResponse.VisitHeadHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ListWorkspaces operation middleware
@@ -708,50 +762,116 @@ func (sh *strictHandler) GetWorkspace(w http.ResponseWriter, r *http.Request, id
 	}
 }
 
-// GetHealth operation middleware
-func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
-	var request GetHealthRequestObject
+// Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
+// Stored as a slice of fixed-width chunks rather than one concatenated
+// const string: with thousands of chunks the chained `+` fold is several
+// times slower for the Go compiler than parsing a slice literal.
+var swaggerSpec = []string{
+	"5FdNb9s4EP0rxOyeFrIlNylQ6JamwCZogA2QFHsIgmAiji02EsklR07UQP99QcrxlxwDaY1ecpMlkm/m",
+	"vTec8TMUprZGk2YP+TP4oqQa4+OpI2T617gHb7Gg8AqlVKyMxurSGUuOFXnIp1h5SsCuvXoGSVNsKr4r",
+	"TeOq9s4hxxOmxtXIkIPSfPQBEqiVVnVTQ54lwK2l/hPNyEECT6OZGS3e/tXv6BKQ5AunbAgkHKmbqsL7",
+	"iiBn19DyFM9O6VlYr7GO2LXSF6RnXEI+GSzrEnD0X6McSchv+j3Jzixul3vN/XcqOEBssLRJRBFplHfI",
+	"G/lLZBqxiiiDiA9A3k/wpOQGSNMoOQhuU5M3cpyAedTk7nqgwcfGyjcytSVajHcJkaxEXPGwm9tkXaWN",
+	"QIZidwl4KhqnuL0KxdKr7Ml7ZfSpMQ+Kev+vkQ+fiZmcOGm4FIuloohrx+Ls+vrySkiylWnrUIeixlY0",
+	"noRiLyIWjayjqXoiKUJOY0hAhWP7I14yzeE+woyw4XK8gLlj80B6RR1a9ZVa6EIeSk9NVEJxsAV8VT9I",
+	"i5PLc0hgTs73sWfjyTiL4lnSaBXkcDTOxkeQgEUuY/ppSVhx+SM8zyjqF2oAQ/rnEnL4m/gsLoEgmbdG",
+	"+564D9nxkK4vyHiPnoQjLMpo2i6Bj9lRLCijmXTEYHri1Fao9Oru2mGtrkteA2g0zlH1dbEuLeQ3t+GX",
+	"CzxAfrMd4cnluTBOzVSgtnEV5JBCd9slUBLKYf5nhPKdEPAze9JH/6p1LpTn5f3qh/RlW5ygtZUq4v70",
+	"uzdbzCimOm7809EUcvgjXTXAtF/m0yVcYP2lcJzDdheV/zxqkuJxFWGXwHE2OZRS4c4gzYuMxPK+i37I",
+	"DoWyzFgsyRdTVNUL0IdDAV0tbr85OTV9SWqPCQdX681tdIw1fodXtmeWvj+Q589Gtm/yyT57bKN0m40o",
+	"tNduYNPJweC3gF8TctHSejsezCjneo6VWvO7sNhWBuXvs/3x5Ojwtl9kIZQXbIyo0M2oB/t4KLDT/ozR",
+	"dWtJ1I1ncU9iYIN3Xdd9K0iflez2jRLrBW7RYU28u+Os0v/27fzLy9gUxpbV0BRHxc3qTfZkfvuLDejX",
+	"K/s3Vlp2fCiUlRLasJiaRr/zFtbtHZUuTIGVkDSnytjwr2A5MZXMNk/TKiwojef8U/YpS9GqdD4Jw9T/",
+	"AwA=",
+}
 
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.GetHealth(ctx, request.(GetHealthRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetHealth")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
+// decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
+// after base64-decoding and flate-decompressing the embedded blob.
+func decodeSpec() ([]byte, error) {
+	encoded := strings.Join(swaggerSpec, "")
+	compressed, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
-		if err := validResponse.VisitGetHealthResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+		return nil, fmt.Errorf("error base64 decoding spec: %w", err)
+	}
+	zr := flate.NewReader(bytes.NewReader(compressed))
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(zr); err != nil {
+		return nil, fmt.Errorf("read flate: %w", err)
+	}
+	if err := zr.Close(); err != nil {
+		return nil, fmt.Errorf("close flate reader: %w", err)
+	}
+
+	return buf.Bytes(), nil
+}
+
+var rawSpec = decodeSpecCached()
+
+// a naive cache of the decoded OpenAPI spec
+func decodeSpecCached() func() ([]byte, error) {
+	data, err := decodeSpec()
+	return func() ([]byte, error) {
+		return data, err
 	}
 }
 
-// HeadHealth operation middleware
-func (sh *strictHandler) HeadHealth(w http.ResponseWriter, r *http.Request) {
-	var request HeadHealthRequestObject
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
-		return sh.ssi.HeadHealth(ctx, request.(HeadHealthRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "HeadHealth")
+// Constructs a synthetic filesystem for resolving external references when loading openapi specifications.
+func PathToRawSpec(pathToFile string) map[string]func() ([]byte, error) {
+	res := make(map[string]func() ([]byte, error))
+	if len(pathToFile) > 0 {
+		res[pathToFile] = rawSpec
 	}
 
-	response, err := handler(r.Context(), w, r, request)
+	return res
+}
 
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(HeadHealthResponseObject); ok {
-		if err := validResponse.VisitHeadHealthResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
+// GetSpec returns the OpenAPI specification corresponding to the generated
+// code in this file. External references in the spec are resolved through
+// PathToRawSpec; externally-referenced files must be embedded in their
+// corresponding Go packages (via the import-mapping feature). URL-based
+// external refs are not supported.
+func GetSpec() (swagger *openapi3.T, err error) {
+	resolvePath := PathToRawSpec("")
+
+	loader := openapi3.NewLoader()
+	loader.IsExternalRefsAllowed = true
+	loader.ReadFromURIFunc = func(loader *openapi3.Loader, url *url.URL) ([]byte, error) {
+		pathToFile := url.String()
+		pathToFile = path.Clean(pathToFile)
+		getSpec, ok := resolvePath[pathToFile]
+		if !ok {
+			err1 := fmt.Errorf("path not found: %s", pathToFile)
+			return nil, err1
 		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+		return getSpec()
 	}
+	var specData []byte
+	specData, err = rawSpec()
+	if err != nil {
+		return
+	}
+	swagger, err = loader.LoadFromData(specData)
+	if err != nil {
+		return
+	}
+	return
+}
+
+// GetSpecJSON returns the raw JSON bytes of the embedded OpenAPI
+// specification: decompressed but not unmarshaled. External references
+// are not resolved here; the bytes are the spec exactly as embedded by
+// codegen. The result is cached at package init time, so repeated calls
+// are cheap.
+func GetSpecJSON() ([]byte, error) {
+	return rawSpec()
+}
+
+// GetSwagger returns the OpenAPI specification corresponding to the
+// generated code in this file.
+//
+// Deprecated: GetSwagger predates kin-openapi renaming openapi3.Swagger
+// to openapi3.T. Use [GetSpec] instead. This wrapper is retained for
+// backwards compatibility.
+func GetSwagger() (*openapi3.T, error) {
+	return GetSpec()
 }
