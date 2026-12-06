@@ -16,11 +16,12 @@ export async function apiFetch<T>(
 ): Promise<T> {
 	const headers = new Headers(options?.headers);
 	if (options?.body) headers.set("Content-Type", "application/json");
-	const response = await fetch(`/api${path}`, {
+	const apiOrigin = import.meta.env.VITE_API_ORIGIN || "http://localhost:8080";
+	const response = await fetch(new URL(`/api/v1${path}`, apiOrigin), {
 		...options,
 		headers,
-		credentials: "same-origin",
-		mode: "same-origin",
+		credentials: "include",
+		mode: "cors",
 		redirect: "error",
 	});
 	if (!response.ok) {
