@@ -8,6 +8,7 @@ import (
 	"compress/flate"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -20,12 +21,69 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for TaskStatus.
+const (
+	Backlog    TaskStatus = "backlog"
+	Done       TaskStatus = "done"
+	Inprogress TaskStatus = "inprogress"
+)
+
+// Valid indicates whether the value is a known member of the TaskStatus enum.
+func (e TaskStatus) Valid() bool {
+	switch e {
+	case Backlog:
+		return true
+	case Done:
+		return true
+	case Inprogress:
+		return true
+	default:
+		return false
+	}
+}
+
+// CreateProject defines model for CreateProject.
+type CreateProject struct {
+	Name string `json:"name"`
+}
+
+// CreateTask defines model for CreateTask.
+type CreateTask struct {
+	Title string `json:"title"`
+}
+
 // CreateWorkspace defines model for CreateWorkspace.
 type CreateWorkspace struct {
 	DefaultHourlyRate *int32  `json:"default_hourly_rate"`
 	Description       *string `json:"description"`
 	Name              string  `json:"name"`
 }
+
+// Project defines model for Project.
+type Project struct {
+	CreatedAt   time.Time `json:"created_at"`
+	Id          string    `json:"id"`
+	Name        string    `json:"name"`
+	WorkspaceId string    `json:"workspace_id"`
+}
+
+// SetTaskStatus defines model for SetTaskStatus.
+type SetTaskStatus struct {
+	Status TaskStatus `json:"status"`
+}
+
+// Task defines model for Task.
+type Task struct {
+	CreatedAt time.Time  `json:"created_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
+	Id        string     `json:"id"`
+	ProjectId string     `json:"project_id"`
+	Status    TaskStatus `json:"status"`
+	Title     string     `json:"title"`
+}
+
+// TaskStatus defines model for TaskStatus.
+type TaskStatus string
 
 // Workspace defines model for Workspace.
 type Workspace struct {
@@ -38,8 +96,23 @@ type Workspace struct {
 	UpdatedAt         time.Time `json:"updated_at"`
 }
 
+// ListTasksParams defines parameters for ListTasks.
+type ListTasksParams struct {
+	// Deleted True lists only deleted tasks. False or omitted lists active tasks.
+	Deleted *bool `form:"deleted,omitempty" json:"deleted,omitempty"`
+}
+
 // CreateWorkspaceJSONRequestBody defines body for CreateWorkspace for application/json ContentType.
 type CreateWorkspaceJSONRequestBody = CreateWorkspace
+
+// CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
+type CreateProjectJSONRequestBody = CreateProject
+
+// CreateTaskJSONRequestBody defines body for CreateTask for application/json ContentType.
+type CreateTaskJSONRequestBody = CreateTask
+
+// SetTaskStatusJSONRequestBody defines body for SetTaskStatus for application/json ContentType.
+type SetTaskStatusJSONRequestBody = SetTaskStatus
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -58,6 +131,33 @@ type ServerInterface interface {
 
 	// (GET /ws/{id})
 	GetWorkspace(w http.ResponseWriter, r *http.Request, id string)
+
+	// (GET /ws/{workspaceID}/p)
+	ListProjects(w http.ResponseWriter, r *http.Request, workspaceID string)
+
+	// (POST /ws/{workspaceID}/p)
+	CreateProject(w http.ResponseWriter, r *http.Request, workspaceID string)
+
+	// (GET /ws/{workspaceID}/p/{projectID})
+	GetProject(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string)
+
+	// (GET /ws/{workspaceID}/p/{projectID}/tasks)
+	ListTasks(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, params ListTasksParams)
+
+	// (POST /ws/{workspaceID}/p/{projectID}/tasks)
+	CreateTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string)
+
+	// (DELETE /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+	DeleteTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string)
+
+	// (GET /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+	GetTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string)
+
+	// (PATCH /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+	SetTaskStatus(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string)
+
+	// (POST /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore)
+	RestoreTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -85,6 +185,51 @@ func (_ Unimplemented) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
 
 // (GET /ws/{id})
 func (_ Unimplemented) GetWorkspace(w http.ResponseWriter, r *http.Request, id string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (GET /ws/{workspaceID}/p)
+func (_ Unimplemented) ListProjects(w http.ResponseWriter, r *http.Request, workspaceID string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (POST /ws/{workspaceID}/p)
+func (_ Unimplemented) CreateProject(w http.ResponseWriter, r *http.Request, workspaceID string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (GET /ws/{workspaceID}/p/{projectID})
+func (_ Unimplemented) GetProject(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (GET /ws/{workspaceID}/p/{projectID}/tasks)
+func (_ Unimplemented) ListTasks(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, params ListTasksParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (POST /ws/{workspaceID}/p/{projectID}/tasks)
+func (_ Unimplemented) CreateTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (DELETE /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+func (_ Unimplemented) DeleteTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (GET /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+func (_ Unimplemented) GetTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (PATCH /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+func (_ Unimplemented) SetTaskStatus(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (POST /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore)
+func (_ Unimplemented) RestoreTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -170,6 +315,355 @@ func (siw *ServerInterfaceWrapper) GetWorkspace(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetWorkspace(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjects operation middleware
+func (siw *ServerInterfaceWrapper) ListProjects(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjects(w, r, workspaceID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProject operation middleware
+func (siw *ServerInterfaceWrapper) CreateProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProject(w, r, workspaceID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProject operation middleware
+func (siw *ServerInterfaceWrapper) GetProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProject(w, r, workspaceID, projectID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTasks operation middleware
+func (siw *ServerInterfaceWrapper) ListTasks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListTasksParams
+
+	// ------------- Optional query parameter "deleted" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deleted", r.URL.Query(), &params.Deleted, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deleted"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deleted", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTasks(w, r, workspaceID, projectID, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTask operation middleware
+func (siw *ServerInterfaceWrapper) CreateTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTask(w, r, workspaceID, projectID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteTask operation middleware
+func (siw *ServerInterfaceWrapper) DeleteTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "taskID" -------------
+	var taskID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskID", chi.URLParam(r, "taskID"), &taskID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteTask(w, r, workspaceID, projectID, taskID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTask operation middleware
+func (siw *ServerInterfaceWrapper) GetTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "taskID" -------------
+	var taskID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskID", chi.URLParam(r, "taskID"), &taskID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTask(w, r, workspaceID, projectID, taskID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetTaskStatus operation middleware
+func (siw *ServerInterfaceWrapper) SetTaskStatus(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "taskID" -------------
+	var taskID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskID", chi.URLParam(r, "taskID"), &taskID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetTaskStatus(w, r, workspaceID, projectID, taskID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreTask operation middleware
+func (siw *ServerInterfaceWrapper) RestoreTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "taskID" -------------
+	var taskID string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskID", chi.URLParam(r, "taskID"), &taskID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreTask(w, r, workspaceID, projectID, taskID)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -308,9 +802,52 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ws/{id}", wrapper.GetWorkspace)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ws/{workspaceID}/p", wrapper.ListProjects)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/ws/{workspaceID}/p", wrapper.CreateProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ws/{workspaceID}/p/{projectID}", wrapper.GetProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/tasks", wrapper.ListTasks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/tasks", wrapper.CreateTask)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/tasks/{taskID}", wrapper.DeleteTask)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/tasks/{taskID}", wrapper.GetTask)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/tasks/{taskID}", wrapper.SetTaskStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore", wrapper.RestoreTask)
+	})
 
 	return r
 }
+
+type Error400TextResponse string
+
+type Error401TextResponse string
+
+type Error403TextResponse string
+
+type Error404TextResponse string
+
+type Error413TextResponse string
+
+type Error415TextResponse string
+
+type Error500TextResponse string
+
+type Error502TextResponse string
 
 type GetHealthRequestObject struct {
 }
@@ -572,6 +1109,807 @@ func (response GetWorkspace502TextResponse) VisitGetWorkspaceResponse(w http.Res
 	return err
 }
 
+type ListProjectsRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+}
+
+type ListProjectsResponseObject interface {
+	VisitListProjectsResponse(w http.ResponseWriter) error
+}
+
+type ListProjects200JSONResponse []Project
+
+func (response ListProjects200JSONResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjects401TextResponse Error401TextResponse
+
+func (response ListProjects401TextResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListProjects403TextResponse Error403TextResponse
+
+func (response ListProjects403TextResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListProjects404TextResponse Error404TextResponse
+
+func (response ListProjects404TextResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListProjects500TextResponse Error500TextResponse
+
+func (response ListProjects500TextResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListProjects502TextResponse Error502TextResponse
+
+func (response ListProjects502TextResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateProjectRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+	Body        *CreateProjectJSONRequestBody
+}
+
+type CreateProjectResponseObject interface {
+	VisitCreateProjectResponse(w http.ResponseWriter) error
+}
+
+type CreateProject201JSONResponse Project
+
+func (response CreateProject201JSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProject400TextResponse Error400TextResponse
+
+func (response CreateProject400TextResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(400)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateProject401TextResponse Error401TextResponse
+
+func (response CreateProject401TextResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateProject403TextResponse Error403TextResponse
+
+func (response CreateProject403TextResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateProject404TextResponse Error404TextResponse
+
+func (response CreateProject404TextResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateProject413TextResponse Error413TextResponse
+
+func (response CreateProject413TextResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(413)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateProject415TextResponse Error415TextResponse
+
+func (response CreateProject415TextResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(415)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateProject500TextResponse Error500TextResponse
+
+func (response CreateProject500TextResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateProject502TextResponse Error502TextResponse
+
+func (response CreateProject502TextResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetProjectRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+	ProjectID   string `json:"projectID"`
+}
+
+type GetProjectResponseObject interface {
+	VisitGetProjectResponse(w http.ResponseWriter) error
+}
+
+type GetProject200JSONResponse Project
+
+func (response GetProject200JSONResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProject401TextResponse Error401TextResponse
+
+func (response GetProject401TextResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetProject403TextResponse Error403TextResponse
+
+func (response GetProject403TextResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetProject404TextResponse Error404TextResponse
+
+func (response GetProject404TextResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetProject500TextResponse Error500TextResponse
+
+func (response GetProject500TextResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetProject502TextResponse Error502TextResponse
+
+func (response GetProject502TextResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListTasksRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+	ProjectID   string `json:"projectID"`
+	Params      ListTasksParams
+}
+
+type ListTasksResponseObject interface {
+	VisitListTasksResponse(w http.ResponseWriter) error
+}
+
+type ListTasks200JSONResponse []Task
+
+func (response ListTasks200JSONResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTasks401TextResponse Error401TextResponse
+
+func (response ListTasks401TextResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListTasks403TextResponse Error403TextResponse
+
+func (response ListTasks403TextResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListTasks404TextResponse Error404TextResponse
+
+func (response ListTasks404TextResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListTasks500TextResponse Error500TextResponse
+
+func (response ListTasks500TextResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type ListTasks502TextResponse Error502TextResponse
+
+func (response ListTasks502TextResponse) VisitListTasksResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateTaskRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+	ProjectID   string `json:"projectID"`
+	Body        *CreateTaskJSONRequestBody
+}
+
+type CreateTaskResponseObject interface {
+	VisitCreateTaskResponse(w http.ResponseWriter) error
+}
+
+type CreateTask201JSONResponse Task
+
+func (response CreateTask201JSONResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTask400TextResponse Error400TextResponse
+
+func (response CreateTask400TextResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(400)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateTask401TextResponse Error401TextResponse
+
+func (response CreateTask401TextResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateTask403TextResponse Error403TextResponse
+
+func (response CreateTask403TextResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateTask404TextResponse Error404TextResponse
+
+func (response CreateTask404TextResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateTask413TextResponse Error413TextResponse
+
+func (response CreateTask413TextResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(413)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateTask415TextResponse Error415TextResponse
+
+func (response CreateTask415TextResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(415)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateTask500TextResponse Error500TextResponse
+
+func (response CreateTask500TextResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type CreateTask502TextResponse Error502TextResponse
+
+func (response CreateTask502TextResponse) VisitCreateTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type DeleteTaskRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+	ProjectID   string `json:"projectID"`
+	TaskID      string `json:"taskID"`
+}
+
+type DeleteTaskResponseObject interface {
+	VisitDeleteTaskResponse(w http.ResponseWriter) error
+}
+
+type DeleteTask204Response struct {
+}
+
+func (response DeleteTask204Response) VisitDeleteTaskResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteTask401TextResponse Error401TextResponse
+
+func (response DeleteTask401TextResponse) VisitDeleteTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type DeleteTask403TextResponse Error403TextResponse
+
+func (response DeleteTask403TextResponse) VisitDeleteTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type DeleteTask404TextResponse Error404TextResponse
+
+func (response DeleteTask404TextResponse) VisitDeleteTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type DeleteTask500TextResponse Error500TextResponse
+
+func (response DeleteTask500TextResponse) VisitDeleteTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type DeleteTask502TextResponse Error502TextResponse
+
+func (response DeleteTask502TextResponse) VisitDeleteTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetTaskRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+	ProjectID   string `json:"projectID"`
+	TaskID      string `json:"taskID"`
+}
+
+type GetTaskResponseObject interface {
+	VisitGetTaskResponse(w http.ResponseWriter) error
+}
+
+type GetTask200JSONResponse Task
+
+func (response GetTask200JSONResponse) VisitGetTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTask401TextResponse Error401TextResponse
+
+func (response GetTask401TextResponse) VisitGetTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetTask403TextResponse Error403TextResponse
+
+func (response GetTask403TextResponse) VisitGetTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetTask404TextResponse Error404TextResponse
+
+func (response GetTask404TextResponse) VisitGetTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetTask500TextResponse Error500TextResponse
+
+func (response GetTask500TextResponse) VisitGetTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type GetTask502TextResponse Error502TextResponse
+
+func (response GetTask502TextResponse) VisitGetTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type SetTaskStatusRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+	ProjectID   string `json:"projectID"`
+	TaskID      string `json:"taskID"`
+	Body        *SetTaskStatusJSONRequestBody
+}
+
+type SetTaskStatusResponseObject interface {
+	VisitSetTaskStatusResponse(w http.ResponseWriter) error
+}
+
+type SetTaskStatus200JSONResponse Task
+
+func (response SetTaskStatus200JSONResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTaskStatus400TextResponse Error400TextResponse
+
+func (response SetTaskStatus400TextResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(400)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type SetTaskStatus401TextResponse Error401TextResponse
+
+func (response SetTaskStatus401TextResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type SetTaskStatus403TextResponse Error403TextResponse
+
+func (response SetTaskStatus403TextResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type SetTaskStatus404TextResponse Error404TextResponse
+
+func (response SetTaskStatus404TextResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type SetTaskStatus413TextResponse Error413TextResponse
+
+func (response SetTaskStatus413TextResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(413)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type SetTaskStatus415TextResponse Error415TextResponse
+
+func (response SetTaskStatus415TextResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(415)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type SetTaskStatus500TextResponse Error500TextResponse
+
+func (response SetTaskStatus500TextResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type SetTaskStatus502TextResponse Error502TextResponse
+
+func (response SetTaskStatus502TextResponse) VisitSetTaskStatusResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type RestoreTaskRequestObject struct {
+	WorkspaceID string `json:"workspaceID"`
+	ProjectID   string `json:"projectID"`
+	TaskID      string `json:"taskID"`
+}
+
+type RestoreTaskResponseObject interface {
+	VisitRestoreTaskResponse(w http.ResponseWriter) error
+}
+
+type RestoreTask200JSONResponse Task
+
+func (response RestoreTask200JSONResponse) VisitRestoreTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreTask401TextResponse Error401TextResponse
+
+func (response RestoreTask401TextResponse) VisitRestoreTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(401)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type RestoreTask403TextResponse Error403TextResponse
+
+func (response RestoreTask403TextResponse) VisitRestoreTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type RestoreTask404TextResponse Error404TextResponse
+
+func (response RestoreTask404TextResponse) VisitRestoreTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(404)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type RestoreTask500TextResponse Error500TextResponse
+
+func (response RestoreTask500TextResponse) VisitRestoreTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(500)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type RestoreTask502TextResponse Error502TextResponse
+
+func (response RestoreTask502TextResponse) VisitRestoreTaskResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(502)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
@@ -589,6 +1927,33 @@ type StrictServerInterface interface {
 
 	// (GET /ws/{id})
 	GetWorkspace(ctx context.Context, request GetWorkspaceRequestObject) (GetWorkspaceResponseObject, error)
+
+	// (GET /ws/{workspaceID}/p)
+	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
+
+	// (POST /ws/{workspaceID}/p)
+	CreateProject(ctx context.Context, request CreateProjectRequestObject) (CreateProjectResponseObject, error)
+
+	// (GET /ws/{workspaceID}/p/{projectID})
+	GetProject(ctx context.Context, request GetProjectRequestObject) (GetProjectResponseObject, error)
+
+	// (GET /ws/{workspaceID}/p/{projectID}/tasks)
+	ListTasks(ctx context.Context, request ListTasksRequestObject) (ListTasksResponseObject, error)
+
+	// (POST /ws/{workspaceID}/p/{projectID}/tasks)
+	CreateTask(ctx context.Context, request CreateTaskRequestObject) (CreateTaskResponseObject, error)
+
+	// (DELETE /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+	DeleteTask(ctx context.Context, request DeleteTaskRequestObject) (DeleteTaskResponseObject, error)
+
+	// (GET /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+	GetTask(ctx context.Context, request GetTaskRequestObject) (GetTaskResponseObject, error)
+
+	// (PATCH /ws/{workspaceID}/p/{projectID}/tasks/{taskID})
+	SetTaskStatus(ctx context.Context, request SetTaskStatusRequestObject) (SetTaskStatusResponseObject, error)
+
+	// (POST /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore)
+	RestoreTask(ctx context.Context, request RestoreTaskRequestObject) (RestoreTaskResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -762,27 +2127,304 @@ func (sh *strictHandler) GetWorkspace(w http.ResponseWriter, r *http.Request, id
 	}
 }
 
+// ListProjects operation middleware
+func (sh *strictHandler) ListProjects(w http.ResponseWriter, r *http.Request, workspaceID string) {
+	var request ListProjectsRequestObject
+
+	request.WorkspaceID = workspaceID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProjects(ctx, request.(ListProjectsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjects")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectsResponseObject); ok {
+		if err := validResponse.VisitListProjectsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProject operation middleware
+func (sh *strictHandler) CreateProject(w http.ResponseWriter, r *http.Request, workspaceID string) {
+	var request CreateProjectRequestObject
+
+	request.WorkspaceID = workspaceID
+
+	var body CreateProjectJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateProject(ctx, request.(CreateProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProjectResponseObject); ok {
+		if err := validResponse.VisitCreateProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProject operation middleware
+func (sh *strictHandler) GetProject(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string) {
+	var request GetProjectRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProject(ctx, request.(GetProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProjectResponseObject); ok {
+		if err := validResponse.VisitGetProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTasks operation middleware
+func (sh *strictHandler) ListTasks(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, params ListTasksParams) {
+	var request ListTasksRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTasks(ctx, request.(ListTasksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTasks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTasksResponseObject); ok {
+		if err := validResponse.VisitListTasksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTask operation middleware
+func (sh *strictHandler) CreateTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string) {
+	var request CreateTaskRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+
+	var body CreateTaskJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateTask(ctx, request.(CreateTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTask")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTaskResponseObject); ok {
+		if err := validResponse.VisitCreateTaskResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteTask operation middleware
+func (sh *strictHandler) DeleteTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string) {
+	var request DeleteTaskRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.TaskID = taskID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteTask(ctx, request.(DeleteTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteTask")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteTaskResponseObject); ok {
+		if err := validResponse.VisitDeleteTaskResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTask operation middleware
+func (sh *strictHandler) GetTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string) {
+	var request GetTaskRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.TaskID = taskID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTask(ctx, request.(GetTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTask")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTaskResponseObject); ok {
+		if err := validResponse.VisitGetTaskResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetTaskStatus operation middleware
+func (sh *strictHandler) SetTaskStatus(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string) {
+	var request SetTaskStatusRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.TaskID = taskID
+
+	var body SetTaskStatusJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetTaskStatus(ctx, request.(SetTaskStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetTaskStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetTaskStatusResponseObject); ok {
+		if err := validResponse.VisitSetTaskStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreTask operation middleware
+func (sh *strictHandler) RestoreTask(w http.ResponseWriter, r *http.Request, workspaceID string, projectID string, taskID string) {
+	var request RestoreTaskRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.TaskID = taskID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreTask(ctx, request.(RestoreTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreTask")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreTaskResponseObject); ok {
+		if err := validResponse.VisitRestoreTaskResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"5FdNb9s4EP0rxOyeFrIlNylQ6JamwCZogA2QFHsIgmAiji02EsklR07UQP99QcrxlxwDaY1ecpMlkm/m",
-	"vTec8TMUprZGk2YP+TP4oqQa4+OpI2T617gHb7Gg8AqlVKyMxurSGUuOFXnIp1h5SsCuvXoGSVNsKr4r",
-	"TeOq9s4hxxOmxtXIkIPSfPQBEqiVVnVTQ54lwK2l/hPNyEECT6OZGS3e/tXv6BKQ5AunbAgkHKmbqsL7",
-	"iiBn19DyFM9O6VlYr7GO2LXSF6RnXEI+GSzrEnD0X6McSchv+j3Jzixul3vN/XcqOEBssLRJRBFplHfI",
-	"G/lLZBqxiiiDiA9A3k/wpOQGSNMoOQhuU5M3cpyAedTk7nqgwcfGyjcytSVajHcJkaxEXPGwm9tkXaWN",
-	"QIZidwl4KhqnuL0KxdKr7Ml7ZfSpMQ+Kev+vkQ+fiZmcOGm4FIuloohrx+Ls+vrySkiylWnrUIeixlY0",
-	"noRiLyIWjayjqXoiKUJOY0hAhWP7I14yzeE+woyw4XK8gLlj80B6RR1a9ZVa6EIeSk9NVEJxsAV8VT9I",
-	"i5PLc0hgTs73sWfjyTiL4lnSaBXkcDTOxkeQgEUuY/ppSVhx+SM8zyjqF2oAQ/rnEnL4m/gsLoEgmbdG",
-	"+564D9nxkK4vyHiPnoQjLMpo2i6Bj9lRLCijmXTEYHri1Fao9Oru2mGtrkteA2g0zlH1dbEuLeQ3t+GX",
-	"CzxAfrMd4cnluTBOzVSgtnEV5JBCd9slUBLKYf5nhPKdEPAze9JH/6p1LpTn5f3qh/RlW5ygtZUq4v70",
-	"uzdbzCimOm7809EUcvgjXTXAtF/m0yVcYP2lcJzDdheV/zxqkuJxFWGXwHE2OZRS4c4gzYuMxPK+i37I",
-	"DoWyzFgsyRdTVNUL0IdDAV0tbr85OTV9SWqPCQdX681tdIw1fodXtmeWvj+Q589Gtm/yyT57bKN0m40o",
-	"tNduYNPJweC3gF8TctHSejsezCjneo6VWvO7sNhWBuXvs/3x5Ojwtl9kIZQXbIyo0M2oB/t4KLDT/ozR",
-	"dWtJ1I1ncU9iYIN3Xdd9K0iflez2jRLrBW7RYU28u+Os0v/27fzLy9gUxpbV0BRHxc3qTfZkfvuLDejX",
-	"K/s3Vlp2fCiUlRLasJiaRr/zFtbtHZUuTIGVkDSnytjwr2A5MZXMNk/TKiwojef8U/YpS9GqdD4Jw9T/",
-	"AwA=",
+	"7Frdbts4E30Vgt93tVAsJ06AQndt090GLdCgSdGLIAhocWyzkUiWpJy4ht99QUrWjyUrtqN4i8ZXsRWS",
+	"Z2Z4ZuaQ1hyHIpaCAzcaB3OsQEvBNbgvH5QS6rTft59DwQ1wYz8aeDS+jAjj9psOJxAT93wmAQdYG8X4",
+	"GC8WCw9T0KFi0jDBcYAv+JREjCLGZWLwwlsCHHcF8DYxE+CGhcQ+QAp+JkwBLUENuoL6otiYcTQSasgo",
+	"BV7COO0K4ytokagQkFBIEgXcIC4MGomEl3w6HnSH9zMBbdBQ0BkyQqCIqDGUkM66QvrwKCE0QBGRMsq2",
+	"y/+hRRHGs+5o90WCSgkxIiwq0eGsf9IVxhVobRGmoNhoyb+EkylhERlGgO2UdD2XWu8VEAOXSvyA0CET",
+	"SpmdRKJLJSQow0DjYEQiDR6WpUdzzEkM9m/M+GfgYzPBwbFXM9HDOf2Dm3TObT5KDB3uwssMuSb6fksr",
+	"DDPR1makk9bb8V2oey1JCFsaQ2FEksjcTUSiotmdIsatMBIqJgYHmHEzOMGetZXFSYyDfm4C4wbGoLCH",
+	"H4/G4ih7+lc6Y3Wf55gnUbqhgVEJ1Pz1dt8dr9GLpljtRpvQRZjeEVMJDSUGjgxzBtScYbQyNkkYrQ2r",
+	"Bm7LQHj4Ybnld7uDrYTTzaus6y1DXApCU2SvwNhUuDLEJHrL+Op80v8VjHCA/+cXvdXPct8vLb9qdrZA",
+	"k1075Ocu200hgifmPMn/51BGpsS+e84a22+Dt1stczaVLF4uk5tQYVsluOu2uOAdcFulbvCQhPeRsN4y",
+	"LpUYK9B2YSp4uTQU3lcKaBeEeHZd3aGE7qHqiAcOKuNZ7Z+JpFtGqokaOYRX1PciDs2xXaFMyZA6ZSzX",
+	"IUwUM7Mry+qsCqVC5L0Q9wzS1lgKPn4HxoBCViijbCgK3dge+nh9fXmFKMhIzGKbLSgmM5RoQMxo5LDg",
+	"SCoYsUegyPrUc7zEAU6XWHoa4KGDOSKJmfQymDsj7oEXoSOSfYJZqqUYH4mSpsCf2C/g6O3lBfbwFJRO",
+	"be/3jnt9t3kSOJEMB3jQ6/cGNg2JmTj3/QmQyEx+2c9jcPsnlvLvguIA/wPmoxuCveph56R/Wg/XOTFk",
+	"SDQgBSScpELOw2fdHSNygJpWzLYWBze39puyccDBzaqFby8vkHBnEcsXFeEA+3hxu/DwBAit+/8RCH0l",
+	"Adhljv+g11LnM9Mmr6+6Hr7VA0vtbFOJDDMQP9mmcjjXpbLEUYrMGs85DxwoeigsXHh4P4frDg9rucdI",
+	"NBzb9n5iK0hYK603t44xUugGrqweZ9L+ANq8E3S2FU/a6LGKsqg2ItteFzWaHncGvwK8biOzlpbSsfPL",
+	"pJzvSJJZJAjdH+07vHr5vuoFYrp6BdPh7cv7dI2j65kEFCf2xgcab2Jeb16nrcCfM7pokxLlBJdEkRhM",
+	"c8cp3P/27eJ8KZusbClEk5OK1ez1Wjy/fWYDen5m7zHTurtULXaicpd6oHpeSC/OF75sVUHZBdR+NFAG",
+	"tokCisq2FeRsWj23289/hHATBhtPGJSIudGE0xLPNphgRxZ82WjCycaipa1WlYjQUq1Ko7YtW22Sabnb",
+	"LymYckbtVy5VYKshD6t25UJpI171f1OqZ/JokwnHg5LE2WjC2e+STM3l059nN4MX560Cokz3F+rlLbQb",
+	"FwYcquVvWS29VbicVi1g+ZjtCvPTTPYN0fftFyTXbsQTMbtWCSDbrDUSPJqh7GocueV76G/7e4b90VvE",
+	"zNjn6VASGjaFbNDS858JqFnherYSLjuaXbTmv5Nkjg+FiIDwDpT0RjLGBmZTDZMG8ZCSrz4l27WSo9RL",
+	"CqWUs/tVSQVmk0RaZtFBH/05+ijtKv7c/snkUlrG67w/d89z3j/16wUthh+K6fpiuk6cNse5/+KpPs6g",
+	"D3v22htgDSqtES046YCtuywx4aSeA9XXgV6m01YxNmq2L5+BumrUod/+wf3WIhmh0jeGDlWly6rSqN2/",
+	"puH+r5qrKsEfGuzaLGp9f+SzCEmEKEwhEjK2W7V8jWRijAx8P7IDJkKb4E3/Td8nkvnTY/uGyb8DAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

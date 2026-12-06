@@ -16,8 +16,10 @@ export async function apiFetch<T>(
 ): Promise<T> {
 	const headers = new Headers(options?.headers);
 	if (options?.body) headers.set("Content-Type", "application/json");
-	const apiOrigin = import.meta.env.VITE_API_ORIGIN || "http://localhost:8080";
-	const response = await fetch(new URL(`/api/v1${path}`, apiOrigin), {
+	const apiOrigin =
+		import.meta.env.VITE_API_ORIGIN || import.meta.env.KIZEN_DEFAULT_API_ORIGIN;
+	const url = new URL(`${import.meta.env.KIZEN_API_PATH}${path}`, apiOrigin);
+	const response = await fetch(url, {
 		...options,
 		headers,
 		credentials: "include",

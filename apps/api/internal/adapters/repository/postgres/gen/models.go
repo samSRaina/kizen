@@ -10,6 +10,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Project struct {
+	ID          pgtype.UUID
+	WorkspaceID pgtype.UUID
+	Name        string
+	CreatedAt   time.Time
+}
+
+type Task struct {
+	ID        pgtype.UUID
+	ProjectID pgtype.UUID
+	Title     string
+	Status    string
+	CreatedAt time.Time
+	DeletedAt pgtype.Timestamptz
+}
+
 type Workspace struct {
 	ID                pgtype.UUID
 	OwnerID           string
