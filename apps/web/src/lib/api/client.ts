@@ -1,4 +1,4 @@
-export const projectApiAvailable = false;
+export const projectApiAvailable = true;
 export const trackingApiAvailable = false;
 
 export class ApiError extends Error {

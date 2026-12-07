@@ -4,9 +4,9 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     environment:
-      POSTGRES_DB: "${POSTGRES_DB:-kizen}"
-      POSTGRES_USER: "${POSTGRES_USER:-kizen}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB:?err}"
+      POSTGRES_USER: "${POSTGRES_USER:?err}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?err}"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -18,18 +18,18 @@ services:
 
   auth:
     ports:
-      - "127.0.0.1:${AUTH_PORT:?Set AUTH_PORT}:${AUTH_PORT:?Set AUTH_PORT}"
+      - "127.0.0.1:${AUTH_PORT:?err}:${AUTH_PORT:?err}"
     build:
       context: ../apps/auth
       dockerfile: ../../infra/dev/docker/auth.Dockerfile
     environment:
-      AUTH_PORT: "${AUTH_PORT:?Set AUTH_PORT}"
-      AUTH_DB_PATH: "${AUTH_DB_PATH:?Set AUTH_DB_PATH}"
-      BETTER_AUTH_URL: "${BETTER_AUTH_URL:?Set BETTER_AUTH_URL}"
-      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}"
-      TRUSTED_ORIGIN: "${TRUSTED_ORIGIN:?Set TRUSTED_ORIGIN}"
-      GITHUB_CLIENT_ID: "${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID}"
-      GITHUB_CLIENT_SECRET: "${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET}"
+      AUTH_PORT: "${AUTH_PORT:?err}"
+      AUTH_DB_PATH: "${AUTH_DB_PATH:?err}"
+      BETTER_AUTH_URL: "${BETTER_AUTH_URL:?err}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?err}"
+      TRUSTED_ORIGIN: "${TRUSTED_ORIGIN:?err}"
+      GITHUB_CLIENT_ID: "${GITHUB_CLIENT_ID:?err}"
+      GITHUB_CLIENT_SECRET: "${GITHUB_CLIENT_SECRET:?err}"
     volumes:
       - auth-data:/app/data
     healthcheck:
@@ -38,6 +38,52 @@ services:
       timeout: 3s
       start_period: 30s
       retries: 10
+
+  api:
+    build:
+      context: ../apps/api
+      dockerfile: ../../infra/dev/docker/api.Dockerfile
+    environment:
+      API_ADDR: "0.0.0.0:8080"
+      AUTH_INTERNAL_URL: "http://auth:${AUTH_PORT:?err}"
+      AUTH_SESSION_COOKIE_NAME: "${AUTH_SESSION_COOKIE_NAME:-better-auth.session_token}"
+      TRUSTED_ORIGIN: "${TRUSTED_ORIGIN:?err}"
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: "${POSTGRES_DB:?err}"
+      PGUSER: "${POSTGRES_USER:?err}"
+      PGPASSWORD: "${POSTGRES_PASSWORD:?err}"
+      PGSSLMODE: disable
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: rebuild
+          path: ../apps/api
+          ignore:
+            - ".env*"
+            - "**/tmp/"
+            - "**/*.log"
+
+  web:
+    build:
+      context: ../apps/web
+      dockerfile: ../../infra/dev/docker/web.Dockerfile
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    environment:
+      AUTH_INTERNAL_URL: "http://auth:${AUTH_PORT:?err}"
+      API_INTERNAL_URL: "http://api:8080"
+    depends_on:
+      api:
+        condition: service_started
+      auth:
+        condition: service_healthy
 
 volumes:
   auth-data:

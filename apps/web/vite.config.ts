@@ -1,32 +1,31 @@
-import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
-import apiSpec from "../../api/openapi-spec/openapi.json" with { type: "json" };
 
-const rootEnvDir = path.resolve(import.meta.dirname, "../..");
-const authEnvDir = path.resolve(import.meta.dirname, "../auth");
-const apiServer = new URL(apiSpec.servers[0].url);
+const envDir = import.meta.dirname;
 
 export default defineConfig(({ mode }) => {
-	const env = loadEnv(mode, rootEnvDir, "");
+	const env = loadEnv(mode, envDir, "");
+	const apiServer = new URL(
+		env.VITE_API_BASE_URL || "http://localhost:8080/api/v1",
+	);
 	for (const [key, value] of Object.entries(env)) {
 		if (process.env[key] === undefined) {
 			process.env[key] = value;
 		}
 	}
-	const { AUTH_PORT } = loadEnv(mode, authEnvDir, "AUTH_PORT");
-	if (process.env.AUTH_PORT === undefined && AUTH_PORT) {
-		process.env.AUTH_PORT = AUTH_PORT;
-	}
 
 	return {
-		envDir: rootEnvDir,
+		envDir,
 		define: {
-			"import.meta.env.KIZEN_API_PATH": JSON.stringify(apiServer.pathname),
-			"import.meta.env.KIZEN_DEFAULT_API_ORIGIN": JSON.stringify(apiServer.origin),
+			"import.meta.env.KIZEN_API_PATH": JSON.stringify(
+				apiServer.pathname.replace(/\/$/, ""),
+			),
+			"import.meta.env.KIZEN_DEFAULT_API_ORIGIN": JSON.stringify(
+				apiServer.origin,
+			),
 		},
 		resolve: { tsconfigPaths: true },
 		plugins: [devtools(), tailwindcss(), tanstackStart(), viteReact()],
