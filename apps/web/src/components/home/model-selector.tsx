@@ -1,4 +1,4 @@
-import { ChevronDown, ShieldCheck } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useRef, useState } from "react";
 import { useDismissableMenu } from "#/hooks/use-dismissable-menu";
 
@@ -66,7 +66,11 @@ export function ModelSelector({
 				ref={triggerRef}
 				type="button"
 				onClick={() => setIsOpen((prev) => !prev)}
-				className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-[#a1a1aa] hover:text-[#ededef] hover:bg-white/[0.04] transition-colors cursor-pointer select-none"
+				className={`flex items-center gap-1.5 px-2 py-1 rounded-[6px] text-xs transition-colors cursor-pointer select-none ${
+					isOpen
+						? "bg-[#28282a] text-[#fefefe]"
+						: "text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]"
+				}`}
 				aria-expanded={isOpen}
 				aria-haspopup="listbox"
 				aria-label={`Model selector: ${selectedModel.name}`}
@@ -84,38 +88,43 @@ export function ModelSelector({
 				<div
 					role="listbox"
 					aria-label="Select model"
-					className="absolute left-0 bottom-full mb-1.5 w-60 rounded-lg bg-[#18181f] shadow-2xl p-1 z-50 text-xs"
+					className="absolute left-0 bottom-full mb-1.5 w-60 rounded-xl bg-[#222224] border border-white/[0.08] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
 				>
-					<div className="px-2 py-1 text-[10px] uppercase font-semibold text-[#71717a] tracking-wider">
+					<div className="px-2.5 py-1 text-[11px] font-medium text-[#909092]">
 						Model Selection
 					</div>
-					{AVAILABLE_MODELS.map((model) => (
-						<button
-							key={model.id}
-							type="button"
-							role="option"
-							aria-selected={model.id === selectedModel.id}
-							onClick={() => {
-								onSelectModel?.(model);
-								setIsOpen(false);
-							}}
-							className={`w-full text-left px-2 py-1.5 rounded-md hover:bg-white/[0.06] transition-colors flex items-center justify-between ${
-								model.id === selectedModel.id
-									? "text-white font-medium bg-white/[0.04]"
-									: "text-[#a1a1aa]"
-							}`}
-						>
-							<div className="flex flex-col">
-								<span className="font-medium text-[12px]">{model.name}</span>
-								<span className="text-[10px] text-[#71717a]">
-									{model.speed} · {model.contextWindow}
-								</span>
-							</div>
-							{model.tier === "Pro" ? (
-								<ShieldCheck className="w-3.5 h-3.5 text-[#3b82f6]" />
-							) : null}
-						</button>
-					))}
+					{AVAILABLE_MODELS.map((model) => {
+						const isSelected = model.id === selectedModel.id;
+						return (
+							<button
+								key={model.id}
+								type="button"
+								role="option"
+								aria-selected={isSelected}
+								onClick={() => {
+									onSelectModel?.(model);
+									setIsOpen(false);
+								}}
+								className={`w-full text-left px-2.5 py-1.5 rounded-[6px] transition-colors flex items-center justify-between cursor-pointer ${
+									isSelected
+										? "bg-[#28282a] text-[#fefefe] font-medium"
+										: "text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]"
+								}`}
+							>
+								<div className="flex flex-col">
+									<span className="font-medium text-[12px]">{model.name}</span>
+									<span className="text-[10px] text-[#71717a]">
+										{model.speed} · {model.contextWindow}
+									</span>
+								</div>
+								{model.tier === "Pro" ? (
+									<span className="text-[10px] font-mono text-[#909092]">
+										Pro
+									</span>
+								) : null}
+							</button>
+						);
+					})}
 				</div>
 			) : null}
 		</div>

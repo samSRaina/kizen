@@ -1,4 +1,3 @@
-import { MoreVertical } from "lucide-react";
 import BetterAuthHeader from "#/integrations/better-auth/header-user";
 import { BreadcrumbTree } from "./breadcrumb-tree";
 
@@ -14,7 +13,7 @@ export function Taskbar({
 	onOpenCreateWorkspace,
 }: TaskbarProps) {
 	return (
-		<header className="h-9 w-full bg-[#111114] flex items-center justify-between px-3 z-40 select-none">
+		<header className="h-9 w-full bg-[#111112] flex items-center justify-between px-3 z-40 select-none">
 			{/* Left controls: Sidebar toggle + Breadcrumb Tree */}
 			<div className="flex items-center gap-2.5">
 				<button
@@ -55,21 +54,13 @@ export function Taskbar({
 					</svg>
 				</button>
 
-				{/* {Home symbol} / {workspaces toggle} / {projects toggle} */}
+				{/* {Home symbol} / {workspace toggle} / {project toggle} */}
 				<BreadcrumbTree onOpenCreateWorkspace={onOpenCreateWorkspace} />
 			</div>
 
-			{/* Right controls: User Profile & Actions */}
-			<div className="flex items-center gap-2">
+			{/* Right controls: User Profile */}
+			<div className="flex items-center">
 				<BetterAuthHeader />
-				<button
-					type="button"
-					title="More options"
-					aria-label="More options"
-					className="text-[#8e8e96] hover:text-[#f4f4f5] transition-colors cursor-pointer p-0.5 rounded"
-				>
-					<MoreVertical className="w-3.5 h-3.5" />
-				</button>
 			</div>
 		</header>
 	);

@@ -68,7 +68,7 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 	return (
 		<>
 			<nav
-				className="flex items-center gap-1.5 text-xs text-[#8e8e96]"
+				className="flex items-center gap-1.5 text-xs text-[#909092]"
 				aria-label="Breadcrumb Navigation"
 			>
 				{/* Root: {Home symbol} */}
@@ -76,7 +76,7 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 					to="/"
 					title="Home"
 					aria-label="Home"
-					className="flex items-center text-[#8e8e96] hover:text-[#f4f4f5] transition-colors p-1 rounded"
+					className="flex items-center text-[#909092] hover:text-[#fefefe] transition-colors p-1 rounded-[6px] hover:bg-white/[0.04]"
 				>
 					<Home className="w-3.5 h-3.5" />
 				</Link>
@@ -96,7 +96,11 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 									setIsWorkspaceOpen((prev) => !prev);
 									setIsProjectOpen(false);
 								}}
-								className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium text-[#c4c4cc] hover:text-[#f4f4f5] hover:bg-white/[0.05] transition-colors cursor-pointer"
+								className={`flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer ${
+									isWorkspaceOpen
+										? "bg-[#28282a] text-[#fefefe]"
+										: "text-[#c4c4cc] hover:text-[#fefefe] hover:bg-white/[0.04]"
+								}`}
 								aria-haspopup="menu"
 								aria-expanded={isWorkspaceOpen}
 								aria-label={`Workspace: ${currentWorkspace.name}`}
@@ -104,17 +108,17 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 								<span className="truncate max-w-[140px]">
 									{currentWorkspace.name}
 								</span>
-								<ChevronDown className="w-3 h-3 text-[#71717a]" />
+								<ChevronDown className="w-3 h-3 text-[#909092]" />
 							</button>
 
 							{isWorkspaceOpen ? (
 								<div
 									role="menu"
 									aria-label="Select Workspace"
-									className="absolute left-0 top-full mt-1.5 w-52 rounded-xl bg-[#18181f] shadow-2xl p-1 z-50 text-xs"
+									className="absolute left-0 top-full mt-1.5 w-52 rounded-xl bg-[#222224] border border-white/[0.08] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
 								>
-									<div className="px-2.5 py-1.5 text-[10px] uppercase font-semibold text-[#71717a] tracking-wider">
-										Workspaces
+									<div className="px-2.5 py-1 text-[11px] font-medium text-[#909092]">
+										Workspace
 									</div>
 									{workspaces.map((w) => {
 										const isSelected = w.id === currentWorkspace.id;
@@ -130,15 +134,15 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 														params: { workspaceId: w.id },
 													});
 												}}
-												className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+												className={`w-full h-7 flex items-center justify-between px-2.5 rounded-[6px] text-left transition-colors cursor-pointer ${
 													isSelected
-														? "bg-white/[0.08] text-white font-medium"
-														: "text-[#a1a1aa] hover:text-white hover:bg-white/[0.04]"
+														? "bg-[#28282a] text-[#fefefe] font-medium"
+														: "text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]"
 												}`}
 											>
 												<span className="truncate">{w.name}</span>
 												{isSelected ? (
-													<Check className="w-3.5 h-3.5 text-white" />
+													<Check className="w-3.5 h-3.5 text-[#fefefe]" />
 												) : null}
 											</button>
 										);
@@ -155,9 +159,9 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 												setIsCreateWorkspaceOpen(true);
 											}
 										}}
-										className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-left text-[#a1a1aa] hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
+										className="w-full h-7 flex items-center gap-1.5 px-2.5 rounded-[6px] text-left text-[#909092] hover:text-[#fefefe] hover:bg-white/[0.04] transition-colors cursor-pointer"
 									>
-										<Plus className="w-3.5 h-3.5 text-[#71717a]" />
+										<Plus className="w-3.5 h-3.5" />
 										<span>Create Workspace</span>
 									</button>
 								</div>
@@ -181,7 +185,11 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 									setIsProjectOpen((prev) => !prev);
 									setIsWorkspaceOpen(false);
 								}}
-								className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium text-[#c4c4cc] hover:text-[#f4f4f5] hover:bg-white/[0.05] transition-colors cursor-pointer"
+								className={`flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer ${
+									isProjectOpen
+										? "bg-[#28282a] text-[#fefefe]"
+										: "text-[#c4c4cc] hover:text-[#fefefe] hover:bg-white/[0.04]"
+								}`}
 								aria-haspopup="menu"
 								aria-expanded={isProjectOpen}
 								aria-label={`Project: ${currentProject.name}`}
@@ -189,16 +197,16 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 								<span className="truncate max-w-[130px]">
 									{currentProject.name}
 								</span>
-								<ChevronDown className="w-3 h-3 text-[#71717a]" />
+								<ChevronDown className="w-3 h-3 text-[#909092]" />
 							</button>
 
 							{isProjectOpen ? (
 								<div
 									role="menu"
 									aria-label="Select Project"
-									className="absolute left-0 top-full mt-1.5 w-48 rounded-xl bg-[#18181f] shadow-2xl p-1 z-50 text-xs"
+									className="absolute left-0 top-full mt-1.5 w-48 rounded-xl bg-[#222224] border border-white/[0.08] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
 								>
-									<div className="px-2.5 py-1.5 text-[10px] uppercase font-semibold text-[#71717a] tracking-wider">
+									<div className="px-2.5 py-1 text-[11px] font-medium text-[#909092]">
 										Projects in this Workspace
 									</div>
 									{projects.length > 0 ? (
@@ -219,21 +227,21 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 															},
 														});
 													}}
-													className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+													className={`w-full h-7 flex items-center justify-between px-2.5 rounded-[6px] text-left transition-colors cursor-pointer ${
 														isSelected
-															? "bg-white/[0.08] text-white font-medium"
-															: "text-[#a1a1aa] hover:text-white hover:bg-white/[0.04]"
+															? "bg-[#28282a] text-[#fefefe] font-medium"
+															: "text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]"
 													}`}
 												>
 													<span className="truncate">{p.name}</span>
 													{isSelected ? (
-														<Check className="w-3.5 h-3.5 text-white" />
+														<Check className="w-3.5 h-3.5 text-[#fefefe]" />
 													) : null}
 												</button>
 											);
 										})
 									) : (
-										<div className="px-2.5 py-2 text-xs text-[#71717a]">
+										<div className="px-2.5 py-2 text-xs text-[#909092]">
 											No projects found
 										</div>
 									)}
@@ -245,9 +253,9 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 											setIsProjectOpen(false);
 											setIsCreateProjectOpen(true);
 										}}
-										className="w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-left text-[#a1a1aa] hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
+										className="w-full h-7 flex items-center gap-1.5 px-2.5 rounded-[6px] text-left text-[#909092] hover:text-[#fefefe] hover:bg-white/[0.04] transition-colors cursor-pointer"
 									>
-										<Plus className="w-3.5 h-3.5 text-[#71717a]" />
+										<Plus className="w-3.5 h-3.5" />
 										<span>New Project</span>
 									</button>
 								</div>

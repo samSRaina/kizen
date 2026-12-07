@@ -53,21 +53,21 @@ export function AppShell({ children }: AppShellProps) {
 	};
 
 	return (
-		<div className="kizen-shell h-dvh w-full overflow-hidden flex flex-col bg-[#111114] text-[#f4f4f5] font-sans">
+		<div className="kizen-shell h-dvh w-full overflow-hidden flex flex-col bg-[#111112] text-[#f4f4f5] font-sans">
 			{/* Top persistent taskbar */}
 			<Taskbar
 				isSidebarOpen={isSidebarOpen}
 				onToggleSidebar={handleToggleSidebar}
 			/>
 
-			{/* Shell Body: Sidebar + Floating Main Viewport Window */}
-			<div className="flex-1 min-h-0 relative flex overflow-hidden">
+			{/* Shell Body: Sidebar + Framed Main Viewport Window */}
+			<div className="flex-1 min-h-0 relative flex overflow-hidden bg-[#111112]">
 				{/* Left collapsible sidebar */}
 				<Sidebar id="app-sidebar" isOpen={isSidebarOpen} />
 
-				{/* Floating main layout window with seamless rounded corners */}
+				{/* Main layout window inset inside #111112 chrome with 1px hairline border */}
 				<div
-					className={`flex-1 min-h-0 mr-2 mb-2 flex flex-col bg-[#070708] rounded-xl overflow-hidden shadow-2xl motion-safe:transition-[margin-left] motion-safe:duration-200 motion-safe:ease-in-out ${
+					className={`flex-1 min-h-0 mr-2 mb-2 flex flex-col bg-[#19191a] border border-[#222224] rounded-lg overflow-hidden motion-safe:transition-[margin-left] motion-safe:duration-200 motion-safe:ease-in-out ${
 						isSidebarOpen ? "ml-[210px]" : "ml-2"
 					}`}
 				>

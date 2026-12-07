@@ -16,14 +16,10 @@ export async function apiFetch<T>(
 ): Promise<T> {
 	const headers = new Headers(options?.headers);
 	if (options?.body) headers.set("Content-Type", "application/json");
-	const apiOrigin =
-		import.meta.env.VITE_API_ORIGIN || import.meta.env.KIZEN_DEFAULT_API_ORIGIN;
-	const url = new URL(`${import.meta.env.KIZEN_API_PATH}${path}`, apiOrigin);
-	const response = await fetch(url, {
+	const response = await fetch(`${import.meta.env.KIZEN_API_PATH}${path}`, {
 		...options,
 		headers,
-		credentials: "include",
-		mode: "cors",
+		credentials: "same-origin",
 		redirect: "error",
 	});
 	if (!response.ok) {

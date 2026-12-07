@@ -39,7 +39,7 @@ export function PromptBar({
 	};
 
 	return (
-		<div className="w-full max-w-[640px] bg-[#0c0c10] rounded-2xl pt-2 pb-2 px-2 shadow-2xl flex flex-col gap-1.5">
+		<div className="w-full max-w-[640px] bg-[#111112] rounded-2xl pt-2 pb-2 px-2 shadow-2xl flex flex-col gap-1.5">
 			{/* Top Bar inside Container: Project Selector */}
 			<div className="flex items-center px-1">
 				<ProjectSelector
@@ -52,7 +52,7 @@ export function PromptBar({
 			<form
 				ref={formRef}
 				onSubmit={handleSubmit}
-				className="w-full bg-[#15151a] rounded-xl px-3.5 pt-2 pb-2 flex flex-col gap-1 transition-colors"
+				className="w-full bg-[#202022] rounded-xl px-3.5 pt-2 pb-2 flex flex-col gap-1 transition-colors"
 			>
 				<textarea
 					rows={1}

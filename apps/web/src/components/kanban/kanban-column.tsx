@@ -1,5 +1,5 @@
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
-import { MoreHorizontal, Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
 	type FormEvent,
 	type KeyboardEvent,
@@ -82,31 +82,30 @@ export const KanbanColumn = memo(function KanbanColumn({
 	return (
 		<div
 			ref={columnRef}
-			className={`w-[290px] shrink-0 bg-[#111114] rounded-2xl p-2.5 flex flex-col gap-2 h-fit transition-colors duration-150 select-none ${
-				isOver ? "bg-[#16161d]" : "bg-[#111114]"
+			className={`w-[290px] shrink-0 bg-[#141415] rounded-2xl p-2.5 flex flex-col gap-2 h-fit transition-colors duration-150 select-none ${
+				isOver ? "bg-[#1f1f21]" : "bg-[#141415]"
 			}`}
 		>
-			{/* Column Header: Title + Count + Actions */}
-			<div className="flex items-center justify-between px-1.5 py-1 text-[#8e8e96]">
+			{/* Column Header: Title + Count + Add */}
+			<div className="flex items-center justify-between px-1.5 py-1 text-[#909092]">
 				<div className="flex items-center gap-2">
 					<h3 className="text-xs font-semibold text-[#ededef] tracking-wide">
 						{title}
 					</h3>
-					<span className="text-[11px] font-mono font-medium text-[#71717a] px-1.5 py-0.2 rounded-full bg-white/[0.04]">
+					<span className="text-[11px] font-mono font-medium text-[#909092] px-1.5 py-0.2 rounded-full bg-white/[0.04]">
 						{tickets.length}
 					</span>
 				</div>
 
-				<div className="flex items-center gap-1">
-					<button
-						type="button"
-						title="Column actions"
-						aria-label="Column actions"
-						className="p-1 hover:text-white hover:bg-white/[0.04] rounded transition-colors cursor-pointer"
-					>
-						<MoreHorizontal className="w-3.5 h-3.5" />
-					</button>
-				</div>
+				<button
+					type="button"
+					onClick={() => setIsAdding(true)}
+					title={`Add task to ${title}`}
+					aria-label={`Add task to ${title}`}
+					className="w-6 h-6 rounded-[6px] text-white hover:bg-[#28282a] flex items-center justify-center transition-colors cursor-pointer"
+				>
+					<Plus className="w-3.5 h-3.5" />
+				</button>
 			</div>
 
 			{/* Card List (only rendered if has items) */}
@@ -123,12 +122,12 @@ export const KanbanColumn = memo(function KanbanColumn({
 				</div>
 			) : null}
 
-			{/* Inline Quick Create button sticks directly to cards (or to header if 0 tasks) */}
-			<div className="w-full">
-				{isAdding ? (
+			{/* Inline Quick Create */}
+			{isAdding ? (
+				<div className="w-full">
 					<form
 						onSubmit={handleFormSubmit}
-						className="w-full bg-[#18181f] rounded-xl p-2.5 flex flex-col gap-2 shadow-lg"
+						className="w-full bg-[#202022] rounded-xl p-2.5 flex flex-col gap-2 shadow-lg"
 					>
 						<input
 							ref={inputRef}
@@ -138,40 +137,38 @@ export const KanbanColumn = memo(function KanbanColumn({
 							onChange={(e) => setNewTitle(e.target.value)}
 							onKeyDown={handleKeyDown}
 							placeholder="What needs to be done?"
-							className="w-full bg-[#111114] text-xs text-[#ededef] placeholder-[#71717a] px-2.5 py-1.5 rounded-lg border-none outline-none focus:ring-1 focus:ring-emerald-500/50"
+							className="w-full bg-[#141415] text-xs text-[#ededef] placeholder-[#71717a] px-2.5 py-1.5 rounded-lg border-none outline-none focus:ring-1 focus:ring-white/20"
 						/>
 						<div className="flex items-center justify-between pt-1">
 							<button
 								type="submit"
 								disabled={!newTitle.trim()}
-								className="h-7 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-white transition-colors cursor-pointer"
+								className="h-7 px-3 rounded-lg bg-white hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-black transition-colors cursor-pointer"
 							>
 								Add task
 							</button>
 							<button
 								type="button"
-								aria-label="Cancel new task"
 								onClick={() => {
 									setIsAdding(false);
 									setNewTitle("");
 								}}
-								className="p-1 text-[#71717a] hover:text-[#f4f4f5] rounded transition-colors cursor-pointer"
+								className="h-7 px-2.5 text-xs text-[#909092] hover:text-[#fefefe] rounded-lg transition-colors cursor-pointer"
 							>
-								<X className="w-3.5 h-3.5" />
+								Cancel
 							</button>
 						</div>
 					</form>
-				) : (
-					<button
-						type="button"
-						onClick={() => setIsAdding(true)}
-						className="w-full py-2 px-2.5 rounded-xl bg-[#15151a] hover:bg-[#1a1a22] active:bg-[#1f1f28] text-[#8e8e96] hover:text-[#ededef] text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
-					>
-						<Plus className="w-3.5 h-3.5 text-[#71717a]" />
-						<span>What needs to be done?</span>
-					</button>
-				)}
-			</div>
+				</div>
+			) : (
+				<button
+					type="button"
+					onClick={() => setIsAdding(true)}
+					className="w-full py-2 px-2.5 rounded-xl bg-[#202022] hover:bg-[#262628] active:bg-[#2c2c2f] text-[#909092] hover:text-[#ededef] text-xs font-medium text-center transition-colors cursor-pointer"
+				>
+					What needs to be done?
+				</button>
+			)}
 		</div>
 	);
 });

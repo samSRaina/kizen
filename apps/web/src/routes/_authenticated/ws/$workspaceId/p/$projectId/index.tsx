@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertCircle, Check, Pencil, RefreshCw, X } from "lucide-react";
 import {
 	type FormEvent,
 	type KeyboardEvent,
@@ -25,7 +24,7 @@ const PROJECT_SKELETON = (
 		<div className="h-10 w-48 bg-white/[0.05] rounded-xl" />
 		<div className="flex gap-4">
 			{[1, 2, 3, 4, 5].map((n) => (
-				<div key={n} className="w-[290px] h-64 bg-[#111114] rounded-2xl" />
+				<div key={n} className="w-[290px] h-64 bg-[#141415] rounded-2xl" />
 			))}
 		</div>
 	</div>
@@ -138,20 +137,18 @@ function ProjectKanbanPage() {
 	if (isError || !project) {
 		return (
 			<div className="h-full w-full p-8 flex flex-col items-center justify-center gap-3 text-center">
-				<AlertCircle className="w-8 h-8 text-rose-400" />
-				<p className="text-sm font-medium text-rose-300">
+				<p className="text-sm font-medium text-[#ededef]">
 					Could not load project
 				</p>
-				<p className="text-xs text-[#8e8e96]">
+				<p className="text-xs text-[#909092]">
 					{error?.message || "Project not found or unavailable."}
 				</p>
 				<button
 					type="button"
 					onClick={() => refetch()}
-					className="h-8 px-3 rounded-lg bg-[#1c1c24] text-xs text-white flex items-center gap-1.5 cursor-pointer"
+					className="h-8 px-3 rounded-lg bg-[#262628] text-xs text-white cursor-pointer"
 				>
-					<RefreshCw className="w-3.5 h-3.5" />
-					<span>Retry</span>
+					Retry
 				</button>
 			</div>
 		);
@@ -164,7 +161,7 @@ function ProjectKanbanPage() {
 				{isEditingHeader ? (
 					<form
 						onSubmit={handleFormSubmit}
-						className="flex-1 max-w-2xl flex flex-col gap-2 bg-[#121216] p-3 rounded-2xl"
+						className="flex-1 max-w-2xl flex flex-col gap-2 bg-[#202022] p-3 rounded-2xl"
 					>
 						<div className="flex items-center gap-2">
 							<input
@@ -175,25 +172,21 @@ function ProjectKanbanPage() {
 								onChange={(e) => setEditName(e.target.value)}
 								onKeyDown={handleTitleKeyDown}
 								placeholder="Project title..."
-								className="w-full bg-[#18181f] text-2xl font-semibold text-[#f4f4f5] px-3 py-1.5 rounded-xl border-none outline-none focus:ring-1 focus:ring-emerald-500/50"
+								className="w-full bg-[#141415] text-2xl font-semibold text-[#f4f4f5] px-3 py-1.5 rounded-xl border-none outline-none focus:ring-1 focus:ring-white/20"
 							/>
 							<button
 								type="submit"
 								disabled={!editName.trim()}
-								className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white transition-colors cursor-pointer shrink-0"
-								title="Save changes"
-								aria-label="Save changes"
+								className="h-8 px-3 rounded-xl bg-white hover:bg-zinc-200 disabled:opacity-40 text-xs font-medium text-black transition-colors cursor-pointer shrink-0"
 							>
-								<Check className="w-4 h-4" />
+								Save
 							</button>
 							<button
 								type="button"
 								onClick={cancelEditingHeader}
-								className="p-2 rounded-xl bg-[#202029] hover:bg-[#282834] text-[#a1a1aa] hover:text-white transition-colors cursor-pointer shrink-0"
-								title="Cancel"
-								aria-label="Cancel editing"
+								className="h-8 px-3 rounded-xl bg-[#262628] hover:bg-[#2f2f32] text-xs font-medium text-[#909092] hover:text-white transition-colors cursor-pointer shrink-0"
 							>
-								<X className="w-4 h-4" />
+								Cancel
 							</button>
 						</div>
 
@@ -205,29 +198,25 @@ function ProjectKanbanPage() {
 							onChange={(e) => setEditDescription(e.target.value)}
 							onKeyDown={handleDescriptionKeyDown}
 							placeholder="Project description..."
-							className="w-full bg-[#18181f] text-xs text-[#a1a1aa] px-3 py-1.5 rounded-xl border-none outline-none focus:ring-1 focus:ring-emerald-500/50"
+							className="w-full bg-[#141415] text-xs text-[#909092] px-3 py-1.5 rounded-xl border-none outline-none focus:ring-1 focus:ring-white/20"
 						/>
 					</form>
 				) : (
 					<div className="group/hdr flex flex-col gap-0.5">
 						<div className="flex items-center gap-2.5">
-							<h1 className="text-2xl sm:text-3xl font-semibold text-[#f4f4f5] tracking-tight">
-								{project.name}
-							</h1>
 							<button
 								type="button"
 								onClick={() => startEditingHeader("title")}
-								title="Edit project title & description"
-								aria-label="Edit project title and description"
-								className="opacity-0 group-hover/hdr:opacity-100 focus-visible:opacity-100 p-1 rounded-md text-[#71717a] hover:text-white hover:bg-white/[0.04] transition-opacity cursor-pointer"
+								title="Edit project title"
+								className="text-left text-2xl sm:text-3xl font-semibold text-[#f4f4f5] tracking-tight cursor-pointer hover:text-white transition-colors"
 							>
-								<Pencil className="w-3.5 h-3.5" />
+								{project.name}
 							</button>
 						</div>
 						<button
 							type="button"
 							onClick={() => startEditingHeader("description")}
-							className="text-left text-xs text-[#8e8e96] mt-0.5 cursor-pointer hover:text-[#d4d4d8] transition-colors"
+							className="text-left text-xs text-[#909092] mt-0.5 cursor-pointer hover:text-[#d4d4d8] transition-colors"
 						>
 							{project.description || "Click to add project description..."}
 						</button>
@@ -236,10 +225,9 @@ function ProjectKanbanPage() {
 
 				{/* Right metadata pill */}
 				<div className="flex items-center gap-2 self-start sm:self-auto">
-					<div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#16161b] text-xs font-medium text-[#d4d4d8]">
-						<span className="flex items-center gap-1 text-emerald-400 font-mono text-[11px]">
-							<span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />$
-							{project.default_hourly_rate}/hr
+					<div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#222224] text-xs font-medium text-[#d4d4d8]">
+						<span className="font-mono text-[11px]">
+							${project.default_hourly_rate}/hr
 						</span>
 					</div>
 				</div>

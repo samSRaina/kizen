@@ -1,5 +1,4 @@
 import { useNavigate } from "@tanstack/react-router";
-import { AlertCircle, Briefcase, Loader2, X } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useCreateWorkspaceMutation } from "#/lib/api/workspaces";
 import { ModalDialog } from "./modal-dialog";
@@ -74,37 +73,31 @@ export function CreateWorkspaceModal({
 		>
 			{/* Header */}
 			<div className="flex items-start justify-between">
-				<div className="flex items-center gap-3">
-					<div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 shrink-0">
-						<Briefcase className="w-5 h-5" />
-					</div>
-					<div>
-						<h1
-							id={titleId}
-							className="text-lg font-semibold text-[#f4f4f5] tracking-tight"
-						>
-							Create Workspace
-						</h1>
-						<p className="text-xs text-[#8e8e96] mt-0.5">
-							Set up an operational workspace for client engagements.
-						</p>
-					</div>
+				<div>
+					<h1
+						id={titleId}
+						className="text-lg font-semibold text-[#f4f4f5] tracking-tight"
+					>
+						Create Workspace
+					</h1>
+					<p className="text-xs text-[#909092] mt-0.5">
+						Set up an operational workspace for client engagements.
+					</p>
 				</div>
 				<button
 					type="button"
 					onClick={onClose}
 					aria-label="Close dialog"
-					className="p-1 rounded-lg text-[#71717a] hover:text-[#ededef] hover:bg-white/[0.06] transition-colors cursor-pointer"
+					className="px-2 py-1 rounded-lg text-xs text-[#909092] hover:text-[#ededef] hover:bg-white/[0.06] transition-colors cursor-pointer"
 				>
-					<X className="w-4 h-4" />
+					Close
 				</button>
 			</div>
 
 			{/* Error message */}
 			{error ? (
-				<div className="p-3 rounded-xl bg-red-950/30 text-red-400 text-xs flex items-center gap-2">
-					<AlertCircle className="w-4 h-4 shrink-0" />
-					<span>{error}</span>
+				<div className="p-3 rounded-xl bg-[#202022] border border-white/10 text-[#ededef] text-xs">
+					{error}
 				</div>
 			) : null}
 
@@ -113,9 +106,9 @@ export function CreateWorkspaceModal({
 				<div className="flex flex-col gap-1.5">
 					<label
 						htmlFor="ws-name"
-						className="text-xs font-medium text-[#8e8e96]"
+						className="text-xs font-medium text-[#909092]"
 					>
-						Workspace Name <span className="text-red-400">*</span>
+						Workspace Name *
 					</label>
 					<input
 						ref={nameInputRef}
@@ -125,16 +118,16 @@ export function CreateWorkspaceModal({
 						placeholder="e.g. Acme Client Ops"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						className="w-full bg-[#18181f] text-sm text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none focus:ring-1 focus:ring-white/20 transition-shadow"
+						className="w-full bg-[#19191a] text-sm text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none focus:ring-1 focus:ring-white/20 transition-shadow"
 					/>
 				</div>
 
 				<div className="flex flex-col gap-1.5">
 					<label
 						htmlFor="ws-rate"
-						className="text-xs font-medium text-[#8e8e96]"
+						className="text-xs font-medium text-[#909092]"
 					>
-						Default Hourly Rate ($/hr) <span className="text-red-400">*</span>
+						Default Hourly Rate ($/hr) *
 					</label>
 					<input
 						id="ws-rate"
@@ -145,14 +138,14 @@ export function CreateWorkspaceModal({
 						placeholder="85"
 						value={rate}
 						onChange={(e) => setRate(e.target.value)}
-						className="w-full bg-[#18181f] text-sm text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none focus:ring-1 focus:ring-white/20 transition-shadow font-mono"
+						className="w-full bg-[#19191a] text-sm text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none focus:ring-1 focus:ring-white/20 transition-shadow font-mono"
 					/>
 				</div>
 
 				<div className="flex flex-col gap-1.5">
 					<label
 						htmlFor="ws-desc"
-						className="text-xs font-medium text-[#8e8e96]"
+						className="text-xs font-medium text-[#909092]"
 					>
 						Description (optional)
 					</label>
@@ -162,7 +155,7 @@ export function CreateWorkspaceModal({
 						placeholder="Short summary of client scope or project details..."
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
-						className="w-full bg-[#18181f] text-xs text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none resize-none focus:ring-1 focus:ring-white/20 transition-shadow"
+						className="w-full bg-[#19191a] text-xs text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none resize-none focus:ring-1 focus:ring-white/20 transition-shadow"
 					/>
 				</div>
 
@@ -171,19 +164,18 @@ export function CreateWorkspaceModal({
 					<button
 						type="button"
 						onClick={onClose}
-						className="px-4 py-2 text-xs font-medium text-[#8e8e96] hover:text-[#ededef] hover:bg-white/[0.04] rounded-xl transition-colors cursor-pointer"
+						className="px-4 py-2 text-xs font-medium text-[#909092] hover:text-[#ededef] hover:bg-white/[0.04] rounded-xl transition-colors cursor-pointer"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={createWorkspaceMutation.isPending}
-						className="px-5 py-2 text-xs font-medium rounded-xl bg-white text-black hover:bg-zinc-200 transition-colors motion-safe:active:scale-[0.99] motion-safe:transition-[colors,transform] cursor-pointer flex items-center gap-2 disabled:opacity-50"
+						className="px-5 py-2 text-xs font-medium rounded-xl bg-white text-black hover:bg-zinc-200 transition-colors motion-safe:active:scale-[0.99] motion-safe:transition-[colors,transform] cursor-pointer disabled:opacity-50"
 					>
-						{createWorkspaceMutation.isPending ? (
-							<Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" />
-						) : null}
-						<span>Create Workspace</span>
+						{createWorkspaceMutation.isPending
+							? "Creating..."
+							: "Create Workspace"}
 					</button>
 				</div>
 			</form>

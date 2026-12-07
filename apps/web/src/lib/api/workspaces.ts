@@ -4,12 +4,12 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { type AuthSession, authQueryKeys } from "#/lib/auth-queries";
 import type {
 	CreateWorkspaceRequest,
 	UpdateWorkspaceRequest,
 	Workspace,
 } from "#/lib/types";
-import { type AuthSession, authQueryKeys } from "#/lib/auth-queries";
 import { ApiError, apiFetch } from "./client";
 import { queryKeys } from "./query-keys";
 

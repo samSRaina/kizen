@@ -1,7 +1,7 @@
 import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Plus, RefreshCw, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { queryKeys } from "#/lib/api/query-keys";
 import {
@@ -32,7 +32,7 @@ const BOARD_SKELETON = (
 		{COLUMNS.map((col) => (
 			<div
 				key={col.id}
-				className="w-[290px] h-[320px] bg-[#111114] rounded-2xl p-4 shrink-0"
+				className="w-[290px] h-[320px] bg-[#141415] rounded-2xl p-4 shrink-0"
 			/>
 		))}
 	</div>
@@ -230,18 +230,16 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 
 	if (isError) {
 		return (
-			<div className="w-full bg-rose-950/20 rounded-2xl p-6 text-center flex flex-col items-center gap-3">
-				<AlertCircle className="w-6 h-6 text-rose-400" />
-				<p className="text-xs font-medium text-rose-300">
+			<div className="w-full bg-[#202022] rounded-2xl p-6 text-center flex flex-col items-center gap-3">
+				<p className="text-xs font-medium text-[#ededef]">
 					Could not load project tasks: {error?.message}
 				</p>
 				<button
 					type="button"
 					onClick={() => refetch()}
-					className="h-8 px-3 rounded-lg bg-[#1c1c24] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
+					className="h-8 px-3 rounded-lg bg-[#262628] text-xs font-medium text-white cursor-pointer"
 				>
-					<RefreshCw className="w-3.5 h-3.5" />
-					<span>Retry</span>
+					Retry
 				</button>
 			</div>
 		);
@@ -253,29 +251,26 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 				<div className="flex items-center gap-2.5 flex-wrap">
 					{/* Search input */}
-					<div className="relative flex items-center">
-						<Search className="w-3.5 h-3.5 text-[#71717a] absolute left-3 pointer-events-none" />
-						<input
-							type="text"
-							aria-label="Search board"
-							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							placeholder="Search board"
-							className="h-8 pl-8 pr-3 rounded-lg bg-[#111114] hover:bg-[#15151a] focus:bg-[#18181f] text-xs text-[#ededef] placeholder-[#71717a] border-none outline-none transition-colors w-44 sm:w-56"
-						/>
-					</div>
+					<input
+						type="text"
+						aria-label="Search board"
+						value={searchQuery}
+						onChange={(e) => setSearchQuery(e.target.value)}
+						placeholder="Search board"
+						className="h-8 px-3 rounded-lg bg-[#141415] hover:bg-[#202022] focus:bg-[#222224] text-xs text-[#ededef] placeholder-[#71717a] border-none outline-none transition-colors w-44 sm:w-56"
+					/>
 
 					{/* Quick Type Filter pills */}
-					<div className="flex items-center gap-1 bg-[#111114] p-0.5 rounded-lg">
+					<div className="flex items-center gap-1 bg-[#141415] p-0.5 rounded-lg">
 						{TASK_TYPE_FILTERS.map((type) => (
 							<button
 								key={type}
 								type="button"
 								onClick={() => setTypeFilter(type)}
-								className={`h-7 px-2.5 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer ${
+								className={`h-7 px-2.5 rounded-[6px] text-xs font-medium capitalize transition-colors cursor-pointer ${
 									typeFilter === type
-										? "bg-white/[0.08] text-white"
-										: "text-[#71717a] hover:text-[#d4d4d8]"
+										? "bg-[#28282a] text-[#fefefe]"
+										: "text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]"
 								}`}
 							>
 								{type === "all" ? "All types" : type}
@@ -284,11 +279,11 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 					</div>
 				</div>
 
-				<div className="flex items-center gap-2 self-start sm:self-auto text-xs font-mono text-[#8e8e96]">
+				<div className="flex items-center gap-2 self-start sm:self-auto text-xs font-mono text-[#909092]">
 					{isFetching && !isLoading ? (
-						<span className="w-1.5 h-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" />
+						<span className="w-1.5 h-1.5 rounded-full bg-[#909092] motion-safe:animate-pulse" />
 					) : null}
-					<span className="px-2.5 py-1 rounded-full bg-[#111114]">
+					<span className="px-2.5 py-1 rounded-full bg-[#141415]">
 						{filteredCount} {filteredCount === 1 ? "task" : "tasks"}
 					</span>
 				</div>
@@ -312,7 +307,7 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 					type="button"
 					title="Add column"
 					aria-label="Add column"
-					className="w-10 h-10 rounded-2xl bg-[#111114] hover:bg-[#18181f] flex items-center justify-center text-[#71717a] hover:text-[#f4f4f5] transition-colors shrink-0 mt-1 cursor-pointer"
+					className="w-10 h-10 rounded-2xl bg-[#141415] hover:bg-[#222224] flex items-center justify-center text-white transition-colors shrink-0 mt-1 cursor-pointer"
 				>
 					<Plus className="w-4 h-4" />
 				</button>
