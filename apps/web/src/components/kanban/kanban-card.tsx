@@ -16,7 +16,7 @@ import {
 	useState,
 } from "react";
 import { useDismissableMenu } from "#/hooks/use-dismissable-menu";
-import type { Ticket, TicketPriority } from "#/lib/types";
+import type { Ticket, TicketPriority, TicketStatus } from "#/lib/types";
 
 interface KanbanCardProps {
 	ticket: Ticket;
@@ -35,6 +35,17 @@ const PRIORITIES: {
 	{ id: "Lowest", label: "Lowest" },
 ];
 
+const STATUSES: {
+	id: TicketStatus;
+	label: string;
+}[] = [
+	{ id: "backlog", label: "Backlog" },
+	{ id: "progress", label: "In Progress" },
+	{ id: "paused", label: "Paused" },
+	{ id: "review", label: "In Review" },
+	{ id: "done", label: "Done" },
+];
+
 export const KanbanCard = memo(function KanbanCard({
 	ticket,
 	columnId,
@@ -44,7 +55,11 @@ export const KanbanCard = memo(function KanbanCard({
 	const [isDragging, setIsDragging] = useState(false);
 	const [closestEdge, setClosestEdge] = useState<Edge | null>(null);
 
-	// Priority dropdown state
+	// Status & Priority dropdown states
+	const [isStatusOpen, setIsStatusOpen] = useState(false);
+	const statusRef = useRef<HTMLDivElement>(null);
+	const statusTriggerRef = useRef<HTMLButtonElement>(null);
+
 	const [isPriorityOpen, setIsPriorityOpen] = useState(false);
 	const priorityRef = useRef<HTMLDivElement>(null);
 	const priorityTriggerRef = useRef<HTMLButtonElement>(null);
@@ -57,6 +72,13 @@ export const KanbanCard = memo(function KanbanCard({
 	);
 	const titleInputRef = useRef<HTMLInputElement>(null);
 	const descriptionInputRef = useRef<HTMLTextAreaElement>(null);
+
+	useDismissableMenu({
+		isOpen: isStatusOpen,
+		onClose: () => setIsStatusOpen(false),
+		containerRef: statusRef,
+		triggerRef: statusTriggerRef,
+	});
 
 	useDismissableMenu({
 		isOpen: isPriorityOpen,
@@ -119,7 +141,6 @@ export const KanbanCard = memo(function KanbanCard({
 		};
 	}, [ticket, columnId, isEditing]);
 
-	// Focus title input when entering edit mode
 	useEffect(() => {
 		if (isEditing) {
 			titleInputRef.current?.focus();
@@ -131,6 +152,7 @@ export const KanbanCard = memo(function KanbanCard({
 		setEditTitle(ticket.title);
 		setEditDescription(ticket.description || "");
 		setIsPriorityOpen(false);
+		setIsStatusOpen(false);
 		setIsEditing(true);
 	};
 
@@ -191,20 +213,35 @@ export const KanbanCard = memo(function KanbanCard({
 		setIsPriorityOpen(false);
 	};
 
+	const handleSelectStatus = (status: TicketStatus) => {
+		if (status !== ticket.status) {
+			const updated: Ticket = {
+				...ticket,
+				status,
+				updated_at: new Date().toISOString(),
+			};
+			onUpdateTicket?.(updated);
+		}
+		setIsStatusOpen(false);
+	};
+
+	const currentStatusLabel =
+		STATUSES.find((s) => s.id === ticket.status)?.label ?? ticket.status;
+
 	return (
 		<div className="relative group w-full">
 			{/* Top drop target indicator line */}
 			{closestEdge === "top" ? (
-				<div className="absolute -top-1.5 left-0 right-0 h-1 bg-white/60 rounded-full z-20 pointer-events-none" />
+				<div className="absolute -top-1.5 inset-x-0 h-0.5 bg-[var(--color-text-heading)] rounded-full z-20 pointer-events-none" />
 			) : null}
 
 			<div
 				ref={ref}
-				className={`relative w-full bg-[#202022] hover:bg-[#262628] rounded-xl p-3.5 transition-colors duration-150 motion-safe:transition-[background-color,opacity,transform] text-left select-none flex flex-col gap-2.5 shadow-sm ${
+				className={`relative w-full bg-[var(--color-bg-surface)] hover:bg-[var(--color-bg-surface-hover)] border rounded-lg p-3 transition-colors duration-150 motion-safe:transition-[background-color,border-color,opacity,transform] text-start flex flex-col gap-2 ${
 					isEditing
-						? "cursor-default ring-1 ring-white/10"
-						: "cursor-grab active:cursor-grabbing"
-				} ${isDragging ? "opacity-30 motion-safe:scale-95" : "opacity-100"}`}
+						? "cursor-default border-[var(--color-border-default)]"
+						: "border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)] cursor-grab active:cursor-grabbing"
+				} ${isDragging ? "opacity-30 motion-safe:scale-95 select-none" : "opacity-100"}`}
 			>
 				{/* INLINE EDITING MODE */}
 				{isEditing ? (
@@ -213,14 +250,14 @@ export const KanbanCard = memo(function KanbanCard({
 						onKeyDown={handleFormKeyDown}
 						className="w-full flex flex-col gap-2"
 					>
-						<div className="flex items-center justify-between text-[#909092] pb-1">
-							<span className="text-[10px] uppercase font-mono tracking-wider">
+						<div className="flex items-center justify-between text-[var(--color-text-muted)] pb-0.5">
+							<span className="text-[0.625rem] uppercase font-mono tabular-nums tracking-[0.05em]">
 								Editing {ticket.identifier}
 							</span>
 							<button
 								type="button"
 								onClick={cancelEditing}
-								className="text-[11px] hover:text-white rounded transition-colors cursor-pointer"
+								className="text-[0.6875rem] hover:text-[var(--color-text-heading)] rounded px-1 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 							>
 								Cancel
 							</button>
@@ -234,8 +271,8 @@ export const KanbanCard = memo(function KanbanCard({
 							value={editTitle}
 							onChange={(e) => setEditTitle(e.target.value)}
 							onKeyDown={handleTitleKeyDown}
-							placeholder="Ticket title (Enter to description)..."
-							className="w-full bg-[#141415] text-[13px] font-medium text-[#ededef] px-2.5 py-1.5 rounded-lg border-none outline-none focus:ring-1 focus:ring-white/20"
+							placeholder="Ticket title (Enter to description)…"
+							className="w-full bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] text-base sm:text-[0.8125rem] font-medium text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-2.5 py-1.5 rounded-md outline-none focus:border-[var(--color-border-focus)]"
 						/>
 
 						{/* Description input: Enter saves */}
@@ -246,15 +283,15 @@ export const KanbanCard = memo(function KanbanCard({
 							value={editDescription}
 							onChange={(e) => setEditDescription(e.target.value)}
 							onKeyDown={handleDescriptionKeyDown}
-							placeholder="Add description (Enter to save)..."
-							className="w-full bg-[#141415] text-xs text-[#909092] px-2.5 py-1.5 rounded-lg border-none outline-none resize-none focus:ring-1 focus:ring-white/20"
+							placeholder="Add description (Enter to save)…"
+							className="w-full bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] text-base sm:text-xs text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-2.5 py-1.5 rounded-md outline-none resize-none focus:border-[var(--color-border-focus)]"
 						/>
 
-						<div className="flex items-center justify-end pt-1">
+						<div className="flex items-center justify-end pt-0.5">
 							<button
 								type="submit"
 								disabled={!editTitle.trim()}
-								className="h-6 px-3 rounded-md bg-white hover:bg-zinc-200 disabled:opacity-40 text-xs font-medium text-black transition-colors cursor-pointer"
+								className="h-7 px-3 rounded-md bg-[var(--color-cta-bg)] hover:bg-[var(--color-cta-bg-hover)] disabled:opacity-40 text-xs font-medium text-[var(--color-cta-text)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 							>
 								Save
 							</button>
@@ -264,11 +301,12 @@ export const KanbanCard = memo(function KanbanCard({
 					/* DEFAULT CARD DISPLAY MODE */
 					<>
 						{/* Top row: Clickable Title */}
-						<div className="w-full flex items-start justify-between gap-2">
+						<div className="w-full flex items-start justify-between gap-2 min-w-0">
 							<button
 								type="button"
+								title={ticket.title}
 								onClick={startEditing}
-								className="text-[13px] font-medium text-[#ededef] group-hover:text-white leading-snug line-clamp-2 text-left cursor-pointer hover:underline"
+								className="text-[0.8125rem] leading-[1.35] font-medium text-[var(--color-text-body)] group-hover:text-[var(--color-text-heading)] line-clamp-2 break-words text-start cursor-pointer hover:underline [text-underline-position:from-font] [text-decoration-thickness:from-font] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 							>
 								{ticket.title}
 							</button>
@@ -276,74 +314,134 @@ export const KanbanCard = memo(function KanbanCard({
 
 						{/* Optional Description / Category snippet */}
 						{ticket.description ? (
-							<p className="text-[11px] text-[#909092] line-clamp-2 leading-relaxed">
+							<p
+								title={ticket.description}
+								className="text-xs leading-[1.45] text-[var(--color-text-muted)] line-clamp-2 break-words [text-wrap:pretty]"
+							>
 								{ticket.description}
 							</p>
 						) : ticket.category ? (
-							<p className="text-[11px] text-[#909092] italic truncate">
+							<p
+								title={ticket.category}
+								className="text-xs leading-[1.4] text-[var(--color-text-muted)] truncate"
+							>
 								{ticket.category}
 							</p>
 						) : null}
 
-						{/* Bottom row: Type + Identifier + Priority Selector */}
-						<div className="w-full flex items-center justify-between pt-1">
-							<div className="flex items-center gap-1.5">
-								<span className="px-1.5 py-0.5 rounded bg-[#141415] text-[10px] capitalize text-[#909092]">
+						{/* Bottom row: Type + Identifier + Status/Priority Selectors */}
+						<div className="w-full flex items-center justify-between gap-1.5 pt-1">
+							<div className="flex items-center gap-1.5 min-w-0">
+								<span className="px-1.5 py-0.5 rounded bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] text-[0.625rem] leading-[1.2] capitalize text-[var(--color-text-muted)] shrink-0">
 									{ticket.type}
 								</span>
-								<span className="font-mono text-[11px] font-medium text-[#909092] tracking-tight">
+								<span className="font-mono tabular-nums text-[0.6875rem] leading-[1.2] font-medium text-[var(--color-text-muted)] tracking-[-0.01em] truncate">
 									{ticket.identifier}
 								</span>
 							</div>
 
-							{/* Priority Toggle Dropdown */}
-							<div className="relative" ref={priorityRef}>
-								<button
-									ref={priorityTriggerRef}
-									type="button"
-									title={`Priority: ${ticket.priority} (Click to change)`}
-									aria-label={`Change priority (currently ${ticket.priority})`}
-									aria-haspopup="listbox"
-									aria-expanded={isPriorityOpen}
-									onClick={(e) => {
-										e.stopPropagation();
-										setIsPriorityOpen((prev) => !prev);
-									}}
-									className="flex items-center px-1.5 py-0.5 rounded-[6px] text-[11px] text-[#909092] hover:text-[#fefefe] hover:bg-[#28282a] transition-colors cursor-pointer"
-								>
-									<span>{ticket.priority}</span>
-								</button>
-
-								{isPriorityOpen ? (
-									<div
-										role="listbox"
-										aria-label="Select priority"
-										className="absolute right-0 bottom-full mb-1.5 w-32 rounded-xl bg-[#222224] border border-white/[0.08] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
+							<div className="flex items-center gap-1 shrink-0">
+								{/* Keyboard-accessible Status Switcher */}
+								<div className="relative" ref={statusRef}>
+									<button
+										ref={statusTriggerRef}
+										type="button"
+										title={`Status: ${currentStatusLabel} (Click to move column)`}
+										aria-label={`Change status (currently ${currentStatusLabel})`}
+										aria-haspopup="listbox"
+										aria-expanded={isStatusOpen}
+										onClick={(e) => {
+											e.stopPropagation();
+											setIsPriorityOpen(false);
+											setIsStatusOpen((prev) => !prev);
+										}}
+										className="flex items-center px-1.5 py-0.5 rounded-[5px] text-[0.6875rem] leading-[1.2] text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 									>
-										{PRIORITIES.map((p) => {
-											const isSelected = ticket.priority === p.id;
-											return (
-												<button
-													key={p.id}
-													type="button"
-													role="option"
-													aria-selected={isSelected}
-													onClick={(e) => {
-														e.stopPropagation();
-														handleSelectPriority(p.id);
-													}}
-													className={`w-full h-7 flex items-center justify-between px-2.5 rounded-[6px] text-left transition-colors cursor-pointer ${
-														isSelected
-															? "bg-[#28282a] text-[#fefefe] font-medium"
-															: "text-[#909092] hover:bg-white/[0.04] hover:text-[#e4e4e7]"
-													}`}
-												>
-													<span>{p.label}</span>
-												</button>
-											);
-										})}
-									</div>
-								) : null}
+										<span>{currentStatusLabel}</span>
+									</button>
+
+									{isStatusOpen ? (
+										<div
+											role="listbox"
+											aria-label="Move ticket to column"
+											className="absolute end-0 bottom-full mb-1.5 w-32 rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
+										>
+											{STATUSES.map((s) => {
+												const isSelected = ticket.status === s.id;
+												return (
+													<button
+														key={s.id}
+														type="button"
+														role="option"
+														aria-selected={isSelected}
+														onClick={(e) => {
+															e.stopPropagation();
+															handleSelectStatus(s.id);
+														}}
+														className={`w-full h-7 flex items-center justify-between px-2.5 rounded-[5px] text-start transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)] ${
+															isSelected
+																? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)] font-medium"
+																: "text-[var(--color-text-muted)] hover:bg-[var(--color-bg-hover-tint)] hover:text-[var(--color-text-primary)]"
+														}`}
+													>
+														<span>{s.label}</span>
+													</button>
+												);
+											})}
+										</div>
+									) : null}
+								</div>
+
+								{/* Priority Toggle Dropdown */}
+								<div className="relative" ref={priorityRef}>
+									<button
+										ref={priorityTriggerRef}
+										type="button"
+										title={`Priority: ${ticket.priority} (Click to change)`}
+										aria-label={`Change priority (currently ${ticket.priority})`}
+										aria-haspopup="listbox"
+										aria-expanded={isPriorityOpen}
+										onClick={(e) => {
+											e.stopPropagation();
+											setIsStatusOpen(false);
+											setIsPriorityOpen((prev) => !prev);
+										}}
+										className="flex items-center px-1.5 py-0.5 rounded-[5px] text-[0.6875rem] leading-[1.2] text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
+									>
+										<span>{ticket.priority}</span>
+									</button>
+
+									{isPriorityOpen ? (
+										<div
+											role="listbox"
+											aria-label="Select priority"
+											className="absolute end-0 bottom-full mb-1.5 w-32 rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
+										>
+											{PRIORITIES.map((p) => {
+												const isSelected = ticket.priority === p.id;
+												return (
+													<button
+														key={p.id}
+														type="button"
+														role="option"
+														aria-selected={isSelected}
+														onClick={(e) => {
+															e.stopPropagation();
+															handleSelectPriority(p.id);
+														}}
+														className={`w-full h-7 flex items-center justify-between px-2.5 rounded-[5px] text-start transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)] ${
+															isSelected
+																? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)] font-medium"
+																: "text-[var(--color-text-muted)] hover:bg-[var(--color-bg-hover-tint)] hover:text-[var(--color-text-primary)]"
+														}`}
+													>
+														<span>{p.label}</span>
+													</button>
+												);
+											})}
+										</div>
+									) : null}
+								</div>
 							</div>
 						</div>
 					</>
@@ -352,7 +450,7 @@ export const KanbanCard = memo(function KanbanCard({
 
 			{/* Bottom drop target indicator line */}
 			{closestEdge === "bottom" ? (
-				<div className="absolute -bottom-1.5 left-0 right-0 h-1 bg-white/60 rounded-full z-20 pointer-events-none" />
+				<div className="absolute -bottom-1.5 inset-x-0 h-0.5 bg-[var(--color-text-heading)] rounded-full z-20 pointer-events-none" />
 			) : null}
 		</div>
 	);

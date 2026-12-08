@@ -1,7 +1,6 @@
 import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { queryKeys } from "#/lib/api/query-keys";
 import {
@@ -28,11 +27,11 @@ const COLUMNS: { id: TaskStatus; title: string }[] = [
 const TASK_TYPE_FILTERS = ["all", "feature", "bug", "task"] as const;
 
 const BOARD_SKELETON = (
-	<div className="w-full flex items-start gap-4 overflow-x-auto pb-4 motion-safe:animate-pulse">
+	<div className="w-full flex items-start gap-3.5 overflow-x-auto pb-4 motion-safe:animate-pulse">
 		{COLUMNS.map((col) => (
 			<div
 				key={col.id}
-				className="w-[290px] h-[320px] bg-[#141415] rounded-2xl p-4 shrink-0"
+				className="w-[280px] h-[320px] bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] rounded-lg p-3 shrink-0"
 			/>
 		))}
 	</div>
@@ -41,7 +40,6 @@ const BOARD_SKELETON = (
 export function KanbanBoard({ project }: KanbanBoardProps) {
 	const queryClient = useQueryClient();
 
-	// Server state via TanStack Query
 	const {
 		data: tasks = [],
 		isLoading,
@@ -90,7 +88,6 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 
 					if (draggedTask.id === targetTask.id) return;
 
-					// Optimistically update TanStack Query cache
 					queryClient.setQueryData<Task[]>(listQueryKey, (prev = []) => {
 						const filtered = prev.filter((t) => t.id !== draggedTask.id);
 						const updatedTask: Task = {
@@ -114,14 +111,12 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 						return next;
 					});
 
-					// Calculate new fractional position
 					const targetPosition = targetTask.position || 1000;
 					const newPosition =
 						closestEdge === "bottom"
 							? targetPosition + 10
 							: targetPosition - 10;
 
-					// Send API update if status changed
 					if (draggedTask.status !== targetColumnId) {
 						updateTask({
 							identifier: draggedTask.identifier,
@@ -129,7 +124,6 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 						});
 					}
 
-					// Send API reorder mutation
 					reorderTask({
 						taskId: draggedTask.id,
 						data: { position: newPosition },
@@ -162,7 +156,6 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 		});
 	}, [queryClient, project.workspace_id, project.id, updateTask, reorderTask]);
 
-	// Add new task directly into a column
 	const handleAddTicket = useCallback(
 		(title: string, status: TaskStatus) => {
 			createTask({
@@ -176,7 +169,6 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 		[createTask],
 	);
 
-	// Inline ticket updates (title, description, priority)
 	const handleUpdateTicket = useCallback(
 		(updatedTask: Task) => {
 			updateTask({
@@ -192,7 +184,6 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 		[updateTask],
 	);
 
-	// Single-pass filter and column grouping
 	const { tasksByColumn, filteredCount } = useMemo(() => {
 		const grouped: Record<TaskStatus, Task[]> = {
 			backlog: [],
@@ -230,14 +221,14 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 
 	if (isError) {
 		return (
-			<div className="w-full bg-[#202022] rounded-2xl p-6 text-center flex flex-col items-center gap-3">
-				<p className="text-xs font-medium text-[#ededef]">
+			<div className="w-full bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-6 text-center flex flex-col items-center gap-3">
+				<p className="text-xs leading-[1.5] font-medium text-[var(--color-text-body)]">
 					Could not load project tasks: {error?.message}
 				</p>
 				<button
 					type="button"
 					onClick={() => refetch()}
-					className="h-8 px-3 rounded-lg bg-[#262628] text-xs font-medium text-white cursor-pointer"
+					className="h-8 px-3 rounded-md bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-heading)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 				>
 					Retry
 				</button>
@@ -246,7 +237,7 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 	}
 
 	return (
-		<div className="w-full flex flex-col gap-6 select-none">
+		<div className="w-full flex flex-col gap-4">
 			{/* Top Bar: Search board + Filter buttons */}
 			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 				<div className="flex items-center gap-2.5 flex-wrap">
@@ -256,41 +247,46 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 						aria-label="Search board"
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
-						placeholder="Search board"
-						className="h-8 px-3 rounded-lg bg-[#141415] hover:bg-[#202022] focus:bg-[#222224] text-xs text-[#ededef] placeholder-[#71717a] border-none outline-none transition-colors w-44 sm:w-56"
+						placeholder="Search board…"
+						className="h-8 px-3 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)] focus:bg-[var(--color-bg-elevated)] focus:border-[var(--color-border-focus)] text-base sm:text-xs text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] outline-none transition-colors w-full sm:w-56"
 					/>
 
 					{/* Quick Type Filter pills */}
-					<div className="flex items-center gap-1 bg-[#141415] p-0.5 rounded-lg">
+					<fieldset className="flex items-center gap-1 bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] p-0.5 rounded-md m-0">
+						<legend className="sr-only">Filter by task type</legend>
 						{TASK_TYPE_FILTERS.map((type) => (
 							<button
 								key={type}
 								type="button"
+								aria-pressed={typeFilter === type}
 								onClick={() => setTypeFilter(type)}
-								className={`h-7 px-2.5 rounded-[6px] text-xs font-medium capitalize transition-colors cursor-pointer ${
+								className={`h-7 px-2.5 rounded-[5px] text-xs font-medium capitalize transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)] ${
 									typeFilter === type
-										? "bg-[#28282a] text-[#fefefe]"
-										: "text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]"
+										? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)]"
+										: "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover-tint)]"
 								}`}
 							>
 								{type === "all" ? "All types" : type}
 							</button>
 						))}
-					</div>
+					</fieldset>
 				</div>
 
-				<div className="flex items-center gap-2 self-start sm:self-auto text-xs font-mono text-[#909092]">
+				<div className="flex items-center gap-2 self-start sm:self-auto text-xs font-mono tabular-nums text-[var(--color-text-muted)]">
 					{isFetching && !isLoading ? (
-						<span className="w-1.5 h-1.5 rounded-full bg-[#909092] motion-safe:animate-pulse" />
+						<span
+							aria-hidden="true"
+							className="w-1.5 h-1.5 rounded-full bg-[var(--color-text-muted)] motion-safe:animate-pulse"
+						/>
 					) : null}
-					<span className="px-2.5 py-1 rounded-full bg-[#141415]">
+					<span className="px-2.5 py-1 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)]">
 						{filteredCount} {filteredCount === 1 ? "task" : "tasks"}
 					</span>
 				</div>
 			</div>
 
 			{/* Kanban Columns */}
-			<div className="w-full overflow-x-auto pb-4 flex items-start gap-4">
+			<div className="w-full overflow-x-auto pb-4 flex items-start gap-3.5">
 				{COLUMNS.map((col) => (
 					<KanbanColumn
 						key={col.id}
@@ -301,16 +297,6 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 						onUpdateTicket={handleUpdateTicket}
 					/>
 				))}
-
-				{/* Add column placeholder pill */}
-				<button
-					type="button"
-					title="Add column"
-					aria-label="Add column"
-					className="w-10 h-10 rounded-2xl bg-[#141415] hover:bg-[#222224] flex items-center justify-center text-white transition-colors shrink-0 mt-1 cursor-pointer"
-				>
-					<Plus className="w-4 h-4" />
-				</button>
 			</div>
 		</div>
 	);

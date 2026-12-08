@@ -88,12 +88,10 @@ export function ModalDialog({
 			aria-labelledby={titleId}
 			onClose={handleClose}
 			{...({ closedby: "any" } as Record<string, string>)}
-			className="m-auto w-[calc(100%-2rem)] max-w-md bg-[#111112] border border-white/[0.08] text-[#ededef] rounded-2xl p-0 border-0 shadow-2xl"
+			className="m-auto w-[calc(100%-2rem)] max-w-md bg-[var(--color-bg-chrome)] border border-[var(--color-border-default)] text-[var(--color-text-body)] rounded-lg p-0 shadow-2xl"
 		>
 			{isOpen ? (
-				<div className="p-6 sm:p-7 flex flex-col gap-5 select-none">
-					{children}
-				</div>
+				<div className="p-5 sm:p-6 flex flex-col gap-5">{children}</div>
 			) : null}
 		</dialog>
 	);

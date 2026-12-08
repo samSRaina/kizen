@@ -10,15 +10,17 @@ interface SidebarProps {
 	id?: string;
 	isOpen: boolean;
 	onOpenSettings?: () => void;
+	onNavigate?: () => void;
 }
 
 const NAV_ITEM_BASE =
-	"w-full h-7 px-2.5 rounded-[6px] text-[13px] flex items-center gap-2.5 transition-colors cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-white/40";
-const NAV_ITEM_ACTIVE = "bg-[#28282a] text-[#fefefe] font-medium";
+	"w-full h-7 px-2.5 rounded-[6px] text-[0.8125rem] leading-[1.25] flex items-center gap-2.5 transition-colors cursor-pointer text-start focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]";
+const NAV_ITEM_ACTIVE =
+	"bg-[var(--color-bg-active)] text-[var(--color-text-heading)] font-medium";
 const NAV_ITEM_INACTIVE =
-	"text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]";
+	"text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover-tint)]";
 const SECTION_TOGGLE_BASE =
-	"flex items-center gap-1.5 text-[12px] font-medium text-[#909092] hover:text-[#e4e4e7] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white/40 rounded-[4px]";
+	"flex items-center gap-1.5 text-xs leading-[1.25] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] rounded-[4px]";
 
 function SectionCaret({ isOpen }: { isOpen: boolean }) {
 	return (
@@ -38,6 +40,7 @@ export function Sidebar({
 	id = "app-sidebar",
 	isOpen,
 	onOpenSettings,
+	onNavigate,
 }: SidebarProps) {
 	const pathname = useLocation({ select: (loc) => loc.pathname });
 	const { workspaceId: activeWorkspaceId, projectId: activeProjectId } =
@@ -51,7 +54,6 @@ export function Sidebar({
 	const workspacePanelId = `sidebar-workspace-${rawId}`;
 	const clientsPanelId = `sidebar-clients-${rawId}`;
 
-	// Server state via TanStack Query (deduplicated across Home, BreadcrumbTree, Sidebar)
 	const { data: workspaces = [] } = useWorkspacesQuery();
 
 	const targetProjectsWorkspaceId =
@@ -68,7 +70,7 @@ export function Sidebar({
 		<>
 			<aside
 				id={id}
-				className={`fixed top-9 bottom-0 left-0 z-30 w-[210px] bg-[#111112] flex flex-col justify-between select-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-in-out ${
+				className={`fixed top-9 bottom-0 inset-s-0 z-30 w-[210px] bg-[var(--color-bg-chrome)] flex flex-col justify-between select-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-in-out ${
 					isOpen ? "translate-x-0" : "-translate-x-full"
 				}`}
 				aria-label="Application Sidebar"
@@ -96,19 +98,21 @@ export function Sidebar({
 								<div id={workspacePanelId} className="flex flex-col gap-0.5">
 									<Link
 										to="/"
+										onClick={onNavigate}
 										aria-current={isHomeActive ? "page" : undefined}
 										className={`${NAV_ITEM_BASE} ${
 											isHomeActive ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
 										}`}
 									>
 										<Home className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-										<span className="truncate">Home</span>
+										<span className="min-w-0 truncate">Home</span>
 									</Link>
 
 									{targetProjectsWorkspaceId ? (
 										<Link
 											to="/ws/$workspaceId"
 											params={{ workspaceId: targetProjectsWorkspaceId }}
+											onClick={onNavigate}
 											aria-current={isProjectsActive ? "page" : undefined}
 											className={`${NAV_ITEM_BASE} ${
 												isProjectsActive ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
@@ -118,11 +122,12 @@ export function Sidebar({
 												className="w-3.5 h-3.5 shrink-0"
 												strokeWidth={1.75}
 											/>
-											<span className="truncate">Projects</span>
+											<span className="min-w-0 truncate">Projects</span>
 										</Link>
 									) : (
 										<Link
 											to="/ws"
+											onClick={onNavigate}
 											aria-current={isWorkspacesIndex ? "page" : undefined}
 											className={`${NAV_ITEM_BASE} ${
 												isWorkspacesIndex ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
@@ -132,7 +137,7 @@ export function Sidebar({
 												className="w-3.5 h-3.5 shrink-0"
 												strokeWidth={1.75}
 											/>
-											<span className="truncate">Projects</span>
+											<span className="min-w-0 truncate">Projects</span>
 										</Link>
 									)}
 
@@ -140,6 +145,7 @@ export function Sidebar({
 										<Link
 											to="/ws/$workspaceId/track"
 											params={{ workspaceId: activeWorkspaceId }}
+											onClick={onNavigate}
 											aria-current={isTrackRoute ? "page" : undefined}
 											className={`${NAV_ITEM_BASE} ${
 												isTrackRoute ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
@@ -149,16 +155,16 @@ export function Sidebar({
 												className="w-3.5 h-3.5 shrink-0"
 												strokeWidth={1.75}
 											/>
-											<span className="truncate">Tracking</span>
+											<span className="min-w-0 truncate">Tracking</span>
 										</Link>
 									) : null}
 								</div>
 							) : null}
 						</div>
 
-						{/* Your Clients Section (same hierarchy level as Workspace) */}
+						{/* Your Clients Section */}
 						<div className="flex flex-col gap-1">
-							<div className="h-6 pl-2.5 pr-1 flex items-center justify-between gap-1">
+							<div className="h-6 ps-2.5 pe-1 flex items-center justify-between gap-1">
 								<button
 									type="button"
 									onClick={() => setIsClientsOpen((prev) => !prev)}
@@ -174,7 +180,7 @@ export function Sidebar({
 									onClick={() => setIsCreateWorkspaceOpen(true)}
 									title="Add client"
 									aria-label="Add client"
-									className="shrink-0 w-5 h-5 flex items-center justify-center rounded-[5px] text-white hover:bg-[#28282a] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white/40"
+									className="shrink-0 w-5 h-5 flex items-center justify-center rounded-[5px] text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 								>
 									<Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
 								</button>
@@ -193,6 +199,8 @@ export function Sidebar({
 													key={ws.id}
 													to="/ws/$workspaceId"
 													params={{ workspaceId: ws.id }}
+													onClick={onNavigate}
+													title={ws.name}
 													aria-current={isClientActive ? "page" : undefined}
 													className={`${NAV_ITEM_BASE} ${
 														isClientActive ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
@@ -201,16 +209,18 @@ export function Sidebar({
 													<span className="w-3.5 h-3.5 shrink-0 flex items-center justify-center">
 														<span
 															className={`w-1.5 h-1.5 rounded-full ${
-																isClientActive ? "bg-[#fefefe]" : "bg-[#5a5a5e]"
+																isClientActive
+																	? "bg-[var(--color-text-heading)]"
+																	: "bg-[#6d6d72]"
 															}`}
 														/>
 													</span>
-													<span className="truncate">{ws.name}</span>
+													<span className="min-w-0 truncate">{ws.name}</span>
 												</Link>
 											);
 										})
 									) : (
-										<span className="px-2.5 py-1 text-[12px] text-[#6d6d70]">
+										<span className="px-2.5 py-1 text-xs leading-[1.35] text-[var(--color-text-muted)]">
 											No clients yet
 										</span>
 									)}
@@ -227,7 +237,7 @@ export function Sidebar({
 						onClick={onOpenSettings}
 						title="Settings"
 						aria-label="Settings"
-						className="w-7 h-7 rounded-[6px] text-[#909092] hover:text-[#fefefe] hover:bg-[#28282a] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white/40"
+						className="w-7 h-7 rounded-[6px] text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 					>
 						<Settings className="w-3.5 h-3.5" strokeWidth={1.75} />
 					</button>

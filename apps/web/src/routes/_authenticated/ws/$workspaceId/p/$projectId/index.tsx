@@ -20,11 +20,14 @@ export const Route = createFileRoute(
 });
 
 const PROJECT_SKELETON = (
-	<div className="h-full w-full p-8 flex flex-col gap-6 motion-safe:animate-pulse">
-		<div className="h-10 w-48 bg-white/[0.05] rounded-xl" />
-		<div className="flex gap-4">
+	<div className="h-full w-full p-6 flex flex-col gap-5 motion-safe:animate-pulse">
+		<div className="h-8 w-48 bg-white/[0.05] rounded-lg" />
+		<div className="flex gap-3.5 overflow-hidden">
 			{[1, 2, 3, 4, 5].map((n) => (
-				<div key={n} className="w-[290px] h-64 bg-[#141415] rounded-2xl" />
+				<div
+					key={n}
+					className="w-[280px] h-64 shrink-0 bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] rounded-lg"
+				/>
 			))}
 		</div>
 	</div>
@@ -33,7 +36,6 @@ const PROJECT_SKELETON = (
 function ProjectKanbanPage() {
 	const { workspaceId, projectId } = Route.useParams();
 
-	// Server state via TanStack Query
 	const {
 		data: project,
 		isLoading,
@@ -55,7 +57,6 @@ function ProjectKanbanPage() {
 	const descriptionInputRef = useRef<HTMLInputElement>(null);
 	const pendingFocusFieldRef = useRef<"title" | "description" | null>(null);
 
-	// Sync edit inputs with server data only when not actively editing
 	useEffect(() => {
 		if (project && !isEditingHeader) {
 			setEditName(project.name);
@@ -63,7 +64,6 @@ function ProjectKanbanPage() {
 		}
 	}, [project, isEditingHeader]);
 
-	// Focus requested field immediately when header enters edit mode
 	useEffect(() => {
 		if (!isEditingHeader || !pendingFocusFieldRef.current) return;
 		const field = pendingFocusFieldRef.current;
@@ -108,7 +108,6 @@ function ProjectKanbanPage() {
 		handleSaveHeader();
 	};
 
-	// Inline editing cascading Enter behavior
 	const handleTitleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
 		if (e.key === "Enter") {
 			if (e.nativeEvent.isComposing || e.keyCode === 229) return;
@@ -136,17 +135,17 @@ function ProjectKanbanPage() {
 
 	if (isError || !project) {
 		return (
-			<div className="h-full w-full p-8 flex flex-col items-center justify-center gap-3 text-center">
-				<p className="text-sm font-medium text-[#ededef]">
+			<div className="h-full w-full p-6 flex flex-col items-center justify-center gap-3 text-center">
+				<p className="text-sm leading-[1.35] font-medium text-[var(--color-text-body)]">
 					Could not load project
 				</p>
-				<p className="text-xs text-[#909092]">
+				<p className="text-xs leading-[1.5] text-[var(--color-text-muted)] [text-wrap:pretty]">
 					{error?.message || "Project not found or unavailable."}
 				</p>
 				<button
 					type="button"
 					onClick={() => refetch()}
-					className="h-8 px-3 rounded-lg bg-[#262628] text-xs text-white cursor-pointer"
+					className="h-8 px-3 rounded-md bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-heading)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 				>
 					Retry
 				</button>
@@ -155,15 +154,15 @@ function ProjectKanbanPage() {
 	}
 
 	return (
-		<div className="h-full w-full overflow-y-auto px-4 sm:px-8 pt-8 pb-12 flex flex-col gap-6">
-			{/* Header: Clean Typography without Logo Emblem, Inline Editable Title and Description */}
-			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+		<div className="h-full w-full overflow-y-auto px-4 sm:px-6 pt-6 pb-12 flex flex-col gap-5">
+			{/* Header: Inline Editable Title and Description */}
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border-subtle)]">
 				{isEditingHeader ? (
 					<form
 						onSubmit={handleFormSubmit}
-						className="flex-1 max-w-2xl flex flex-col gap-2 bg-[#202022] p-3 rounded-2xl"
+						className="flex-1 max-w-2xl flex flex-col gap-2 bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] p-3 rounded-lg"
 					>
-						<div className="flex items-center gap-2">
+						<div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
 							<input
 								ref={titleInputRef}
 								type="text"
@@ -171,23 +170,25 @@ function ProjectKanbanPage() {
 								value={editName}
 								onChange={(e) => setEditName(e.target.value)}
 								onKeyDown={handleTitleKeyDown}
-								placeholder="Project title..."
-								className="w-full bg-[#141415] text-2xl font-semibold text-[#f4f4f5] px-3 py-1.5 rounded-xl border-none outline-none focus:ring-1 focus:ring-white/20"
+								placeholder="Project title…"
+								className="w-full bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] text-base sm:text-xl font-semibold text-[var(--color-text-heading)] placeholder:text-[var(--color-text-muted)] px-3 py-1.5 rounded-md outline-none focus:border-[var(--color-border-focus)]"
 							/>
-							<button
-								type="submit"
-								disabled={!editName.trim()}
-								className="h-8 px-3 rounded-xl bg-white hover:bg-zinc-200 disabled:opacity-40 text-xs font-medium text-black transition-colors cursor-pointer shrink-0"
-							>
-								Save
-							</button>
-							<button
-								type="button"
-								onClick={cancelEditingHeader}
-								className="h-8 px-3 rounded-xl bg-[#262628] hover:bg-[#2f2f32] text-xs font-medium text-[#909092] hover:text-white transition-colors cursor-pointer shrink-0"
-							>
-								Cancel
-							</button>
+							<div className="flex items-center gap-1.5 ms-auto shrink-0">
+								<button
+									type="submit"
+									disabled={!editName.trim()}
+									className="h-8 px-3 rounded-md bg-[var(--color-cta-bg)] hover:bg-[var(--color-cta-bg-hover)] disabled:opacity-40 text-xs font-medium text-[var(--color-cta-text)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+								>
+									Save
+								</button>
+								<button
+									type="button"
+									onClick={cancelEditingHeader}
+									className="h-8 px-3 rounded-md bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+								>
+									Cancel
+								</button>
+							</div>
 						</div>
 
 						<input
@@ -197,36 +198,35 @@ function ProjectKanbanPage() {
 							value={editDescription}
 							onChange={(e) => setEditDescription(e.target.value)}
 							onKeyDown={handleDescriptionKeyDown}
-							placeholder="Project description..."
-							className="w-full bg-[#141415] text-xs text-[#909092] px-3 py-1.5 rounded-xl border-none outline-none focus:ring-1 focus:ring-white/20"
+							placeholder="Project description…"
+							className="w-full bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] text-base sm:text-xs text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-1.5 rounded-md outline-none focus:border-[var(--color-border-focus)]"
 						/>
 					</form>
 				) : (
-					<div className="group/hdr flex flex-col gap-0.5">
-						<div className="flex items-center gap-2.5">
-							<button
-								type="button"
-								onClick={() => startEditingHeader("title")}
-								title="Edit project title"
-								className="text-left text-2xl sm:text-3xl font-semibold text-[#f4f4f5] tracking-tight cursor-pointer hover:text-white transition-colors"
-							>
-								{project.name}
-							</button>
-						</div>
+					<div className="flex flex-col items-start gap-1 min-w-0">
+						<button
+							type="button"
+							onClick={() => startEditingHeader("title")}
+							title="Edit project title"
+							className="text-start text-[clamp(1.375rem,2.5vw,1.75rem)] leading-[1.2] font-semibold text-[var(--color-text-heading)] tracking-[-0.02em] break-words [text-wrap:balance] cursor-pointer hover:text-white transition-colors rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+						>
+							{project.name}
+						</button>
 						<button
 							type="button"
 							onClick={() => startEditingHeader("description")}
-							className="text-left text-xs text-[#909092] mt-0.5 cursor-pointer hover:text-[#d4d4d8] transition-colors"
+							title="Edit project description"
+							className="text-start text-[0.8125rem] leading-[1.5] text-[var(--color-text-muted)] [text-wrap:pretty] cursor-pointer hover:text-[var(--color-text-secondary)] transition-colors rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 						>
-							{project.description || "Click to add project description..."}
+							{project.description || "Click to add project description…"}
 						</button>
 					</div>
 				)}
 
 				{/* Right metadata pill */}
-				<div className="flex items-center gap-2 self-start sm:self-auto">
-					<div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#222224] text-xs font-medium text-[#d4d4d8]">
-						<span className="font-mono text-[11px]">
+				<div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+					<div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] text-xs font-medium text-[var(--color-text-secondary)]">
+						<span className="font-mono tabular-nums text-[0.6875rem]">
 							${project.default_hourly_rate}/hr
 						</span>
 					</div>

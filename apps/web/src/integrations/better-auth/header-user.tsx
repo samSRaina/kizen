@@ -139,26 +139,28 @@ export default function BetterAuthHeader() {
 					aria-controls={popoverId}
 					aria-label={`Account menu for ${displayName}`}
 					style={{ anchorName } as CSSProperties}
-					className={`flex items-center gap-2 px-1.5 py-1 rounded-[6px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-white/40 ${
-						isOpen ? "bg-[#28282a]" : "hover:bg-white/[0.04]"
+					className={`flex items-center gap-2 px-1.5 py-1 rounded-[6px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)] ${
+						isOpen
+							? "bg-[var(--color-bg-active)]"
+							: "hover:bg-[var(--color-bg-hover-tint)]"
 					}`}
 				>
 					{session.user.image ? (
 						<img
 							src={session.user.image}
 							alt={displayName}
-							className="w-[22px] h-[22px] rounded-[6px] object-cover shrink-0 bg-[#222224]"
+							className="w-[22px] h-[22px] rounded-[6px] object-cover shrink-0 bg-[var(--color-bg-elevated)]"
 						/>
 					) : (
-						<span className="w-[22px] h-[22px] rounded-[6px] bg-[#28282a] text-[#fefefe] text-[11px] font-medium flex items-center justify-center shrink-0">
+						<span className="w-[22px] h-[22px] rounded-[6px] bg-[var(--color-bg-active)] text-[var(--color-text-heading)] text-[0.6875rem] font-medium flex items-center justify-center shrink-0">
 							{initial}
 						</span>
 					)}
-					<span className="text-[12.5px] font-normal leading-none tracking-[-0.005em] text-[#e4e4e7] truncate max-w-[140px]">
+					<span className="text-[0.78125rem] font-normal leading-none tracking-[-0.005em] text-[var(--color-text-primary)] truncate max-w-[76px] sm:max-w-[140px]">
 						{displayName}
 					</span>
 					<ChevronDown
-						className={`w-3.5 h-3.5 text-[#909092] shrink-0 motion-safe:transition-transform motion-safe:duration-150 ${
+						className={`w-3.5 h-3.5 text-[var(--color-text-muted)] shrink-0 motion-safe:transition-transform motion-safe:duration-150 ${
 							isOpen ? "rotate-180" : ""
 						}`}
 						strokeWidth={1.75}
@@ -173,14 +175,14 @@ export default function BetterAuthHeader() {
 					data-open={isOpen ? "true" : "false"}
 					onToggle={handleToggle}
 					style={{ positionAnchor: anchorName } as CSSProperties}
-					className="user-menu-popover min-w-[188px] flex-col rounded-xl bg-[#222224] border border-white/[0.08] shadow-2xl p-1 text-xs text-[#ededef]"
+					className="user-menu-popover min-w-[188px] flex-col rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] shadow-2xl p-1 text-xs text-[var(--color-text-body)]"
 				>
-					<div className="px-2.5 py-1.5 border-b border-white/[0.06] mb-1">
-						<p className="text-xs font-medium text-[#fefefe] truncate">
+					<div className="px-2.5 py-1.5 border-b border-[var(--color-border-subtle)] mb-1">
+						<p className="text-xs font-medium text-[var(--color-text-heading)] truncate">
 							{displayName}
 						</p>
 						{session.user.email && session.user.email !== displayName ? (
-							<p className="text-[11px] text-[#909092] truncate mt-0.5">
+							<p className="text-[0.6875rem] text-[var(--color-text-muted)] truncate mt-0.5">
 								{session.user.email}
 							</p>
 						) : null}
@@ -189,10 +191,10 @@ export default function BetterAuthHeader() {
 						type="button"
 						onClick={() => void handleSignOut()}
 						disabled={isSigningOut}
-						className="w-full h-7 flex items-center gap-2 px-2.5 rounded-[6px] text-left text-xs text-[#909092] hover:text-[#fefefe] hover:bg-[#28282a] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+						className="w-full h-7 flex items-center gap-2 px-2.5 rounded-[6px] text-start text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 					>
-						<LogOut className="w-3.5 h-3.5" />
-						<span>{isSigningOut ? "Signing out..." : "Sign out"}</span>
+						<LogOut className="w-3.5 h-3.5 shrink-0" />
+						<span>{isSigningOut ? "Signing out…" : "Sign out"}</span>
 					</button>
 				</div>
 			</div>

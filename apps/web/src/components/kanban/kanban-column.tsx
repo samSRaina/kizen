@@ -15,9 +15,11 @@ interface KanbanColumnProps {
 	id: TicketStatus;
 	title: string;
 	tickets: Ticket[];
-	onAddTicket: (title: string, status: TicketStatus) => void;
+	onAddTicket: (title: string, status: TaskStatusFallback) => void;
 	onUpdateTicket?: (ticket: Ticket) => void;
 }
+
+type TaskStatusFallback = TicketStatus;
 
 export const KanbanColumn = memo(function KanbanColumn({
 	id,
@@ -82,17 +84,19 @@ export const KanbanColumn = memo(function KanbanColumn({
 	return (
 		<div
 			ref={columnRef}
-			className={`w-[290px] shrink-0 bg-[#141415] rounded-2xl p-2.5 flex flex-col gap-2 h-fit transition-colors duration-150 select-none ${
-				isOver ? "bg-[#1f1f21]" : "bg-[#141415]"
+			className={`w-[280px] shrink-0 rounded-lg border p-2.5 flex flex-col gap-2 h-fit transition-colors duration-150 ${
+				isOver
+					? "bg-[var(--color-bg-surface)] border-[var(--color-border-default)]"
+					: "bg-[var(--color-bg-sunken)] border-[var(--color-border-subtle)]"
 			}`}
 		>
 			{/* Column Header: Title + Count + Add */}
-			<div className="flex items-center justify-between px-1.5 py-1 text-[#909092]">
-				<div className="flex items-center gap-2">
-					<h3 className="text-xs font-semibold text-[#ededef] tracking-wide">
+			<div className="flex items-center justify-between px-1 py-0.5 text-[var(--color-text-muted)]">
+				<div className="flex items-center gap-2 min-w-0">
+					<h2 className="text-xs leading-[1.25] font-semibold text-[var(--color-text-body)] tracking-[0.01em] truncate">
 						{title}
-					</h3>
-					<span className="text-[11px] font-mono font-medium text-[#909092] px-1.5 py-0.2 rounded-full bg-white/[0.04]">
+					</h2>
+					<span className="text-[0.6875rem] leading-[1.2] font-mono tabular-nums font-medium text-[var(--color-text-muted)] px-1.5 py-0.5 rounded bg-[var(--color-bg-hover-tint)]">
 						{tickets.length}
 					</span>
 				</div>
@@ -102,9 +106,9 @@ export const KanbanColumn = memo(function KanbanColumn({
 					onClick={() => setIsAdding(true)}
 					title={`Add task to ${title}`}
 					aria-label={`Add task to ${title}`}
-					className="w-6 h-6 rounded-[6px] text-white hover:bg-[#28282a] flex items-center justify-center transition-colors cursor-pointer"
+					className="w-6 h-6 rounded-[6px] text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 				>
-					<Plus className="w-3.5 h-3.5" />
+					<Plus className="w-3.5 h-3.5 shrink-0" />
 				</button>
 			</div>
 
@@ -127,7 +131,7 @@ export const KanbanColumn = memo(function KanbanColumn({
 				<div className="w-full">
 					<form
 						onSubmit={handleFormSubmit}
-						className="w-full bg-[#202022] rounded-xl p-2.5 flex flex-col gap-2 shadow-lg"
+						className="w-full bg-[var(--color-bg-surface)] border border-[var(--color-border-default)] rounded-lg p-2.5 flex flex-col gap-2"
 					>
 						<input
 							ref={inputRef}
@@ -136,14 +140,14 @@ export const KanbanColumn = memo(function KanbanColumn({
 							value={newTitle}
 							onChange={(e) => setNewTitle(e.target.value)}
 							onKeyDown={handleKeyDown}
-							placeholder="What needs to be done?"
-							className="w-full bg-[#141415] text-xs text-[#ededef] placeholder-[#71717a] px-2.5 py-1.5 rounded-lg border-none outline-none focus:ring-1 focus:ring-white/20"
+							placeholder="Task title…"
+							className="w-full bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] text-base sm:text-xs text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-2.5 py-1.5 rounded-md outline-none focus:border-[var(--color-border-focus)]"
 						/>
-						<div className="flex items-center justify-between pt-1">
+						<div className="flex items-center justify-between pt-0.5">
 							<button
 								type="submit"
 								disabled={!newTitle.trim()}
-								className="h-7 px-3 rounded-lg bg-white hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-black transition-colors cursor-pointer"
+								className="h-7 px-3 rounded-md bg-[var(--color-cta-bg)] hover:bg-[var(--color-cta-bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-[var(--color-cta-text)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 							>
 								Add task
 							</button>
@@ -153,7 +157,7 @@ export const KanbanColumn = memo(function KanbanColumn({
 									setIsAdding(false);
 									setNewTitle("");
 								}}
-								className="h-7 px-2.5 text-xs text-[#909092] hover:text-[#fefefe] rounded-lg transition-colors cursor-pointer"
+								className="h-7 px-2.5 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 							>
 								Cancel
 							</button>
@@ -164,9 +168,9 @@ export const KanbanColumn = memo(function KanbanColumn({
 				<button
 					type="button"
 					onClick={() => setIsAdding(true)}
-					className="w-full py-2 px-2.5 rounded-xl bg-[#202022] hover:bg-[#262628] active:bg-[#2c2c2f] text-[#909092] hover:text-[#ededef] text-xs font-medium text-center transition-colors cursor-pointer"
+					className="w-full py-1.5 px-2.5 rounded-md bg-[var(--color-bg-surface)] hover:bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text-body)] text-xs font-medium text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 				>
-					What needs to be done?
+					+ Add task
 				</button>
 			)}
 		</div>

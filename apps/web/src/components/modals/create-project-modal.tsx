@@ -99,15 +99,15 @@ export function CreateProjectModal({
 			initialFocusRef={nameInputRef}
 		>
 			{/* Header */}
-			<div className="flex items-start justify-between">
-				<div>
+			<div className="flex items-start justify-between gap-3">
+				<div className="min-w-0">
 					<h1
 						id={titleId}
-						className="text-lg font-semibold text-[#f4f4f5] tracking-tight"
+						className="text-lg leading-[1.25] font-semibold text-[var(--color-text-heading)] tracking-[-0.015em] [text-wrap:balance]"
 					>
 						Create Project
 					</h1>
-					<p className="text-xs text-[#909092] mt-0.5">
+					<p className="text-xs leading-[1.5] text-[var(--color-text-muted)] mt-1 [text-wrap:pretty]">
 						Add a project to organize tickets and deliverables.
 					</p>
 				</div>
@@ -115,7 +115,7 @@ export function CreateProjectModal({
 					type="button"
 					onClick={onClose}
 					aria-label="Close dialog"
-					className="px-2 py-1 rounded-lg text-xs text-[#909092] hover:text-[#ededef] hover:bg-white/[0.06] transition-colors cursor-pointer"
+					className="px-2 py-1 rounded-md text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-hover-tint)] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 				>
 					Close
 				</button>
@@ -123,7 +123,10 @@ export function CreateProjectModal({
 
 			{/* Error message */}
 			{error ? (
-				<div className="p-3 rounded-xl bg-[#202022] border border-white/10 text-[#ededef] text-xs">
+				<div
+					role="alert"
+					className="p-3 rounded-lg bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] text-[var(--color-danger-text)] text-xs leading-[1.5]"
+				>
 					{error}
 				</div>
 			) : null}
@@ -133,7 +136,7 @@ export function CreateProjectModal({
 				<div className="flex flex-col gap-1.5">
 					<label
 						htmlFor="proj-name"
-						className="text-xs font-medium text-[#909092]"
+						className="text-xs font-medium text-[var(--color-text-secondary)]"
 					>
 						Project Name *
 					</label>
@@ -145,15 +148,15 @@ export function CreateProjectModal({
 						placeholder="e.g. Core Web App"
 						value={name}
 						onChange={(e) => handleNameChange(e.target.value)}
-						className="w-full bg-[#19191a] text-sm text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none focus:ring-1 focus:ring-white/20 transition-shadow"
+						className="w-full bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] text-base sm:text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-2 rounded-lg outline-none focus:border-[var(--color-border-focus)] transition-colors"
 					/>
 				</div>
 
-				<div className="grid grid-cols-2 gap-3">
-					<div className="flex flex-col gap-1.5">
+				<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+					<div className="flex flex-col gap-1.5 min-w-0">
 						<label
 							htmlFor="proj-prefix"
-							className="text-xs font-medium text-[#909092]"
+							className="text-xs font-medium text-[var(--color-text-secondary)]"
 						>
 							Ticket Prefix
 						</label>
@@ -164,14 +167,14 @@ export function CreateProjectModal({
 							placeholder="e.g. CORE"
 							value={prefix}
 							onChange={(e) => setPrefix(e.target.value.toUpperCase())}
-							className="w-full bg-[#19191a] text-sm text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none focus:ring-1 focus:ring-white/20 transition-shadow font-mono uppercase"
+							className="w-full bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] text-base sm:text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-2 rounded-lg outline-none focus:border-[var(--color-border-focus)] transition-colors font-mono uppercase"
 						/>
 					</div>
 
-					<div className="flex flex-col gap-1.5">
+					<div className="flex flex-col gap-1.5 min-w-0">
 						<label
 							htmlFor="proj-rate"
-							className="text-xs font-medium text-[#909092]"
+							className="text-xs font-medium text-[var(--color-text-secondary)]"
 						>
 							Rate ($/hr)
 						</label>
@@ -183,7 +186,7 @@ export function CreateProjectModal({
 							placeholder={String(defaultRate)}
 							value={rate}
 							onChange={(e) => setRate(e.target.value)}
-							className="w-full bg-[#19191a] text-sm text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none focus:ring-1 focus:ring-white/20 transition-shadow font-mono"
+							className="w-full bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] text-base sm:text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-2 rounded-lg outline-none focus:border-[var(--color-border-focus)] transition-colors font-mono tabular-nums"
 						/>
 					</div>
 				</div>
@@ -191,35 +194,35 @@ export function CreateProjectModal({
 				<div className="flex flex-col gap-1.5">
 					<label
 						htmlFor="proj-desc"
-						className="text-xs font-medium text-[#909092]"
+						className="text-xs font-medium text-[var(--color-text-secondary)]"
 					>
 						Description (optional)
 					</label>
 					<textarea
 						id="proj-desc"
 						rows={2}
-						placeholder="Project scope, objectives, or milestones..."
+						placeholder="Project scope, objectives, or milestones…"
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
-						className="w-full bg-[#19191a] text-xs text-[#ededef] placeholder-[#52525b] px-3.5 py-2.5 rounded-xl outline-none resize-none focus:ring-1 focus:ring-white/20 transition-shadow"
+						className="w-full bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] text-base sm:text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-2 rounded-lg outline-none resize-none focus:border-[var(--color-border-focus)] transition-colors"
 					/>
 				</div>
 
 				{/* Actions */}
-				<div className="flex items-center justify-end gap-2.5 pt-2">
+				<div className="flex items-center justify-end gap-2 pt-2">
 					<button
 						type="button"
 						onClick={onClose}
-						className="px-4 py-2 text-xs font-medium text-[#909092] hover:text-[#ededef] hover:bg-white/[0.04] rounded-xl transition-colors cursor-pointer"
+						className="h-8 px-3 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-hover-tint)] rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={createProjectMutation.isPending}
-						className="px-5 py-2 text-xs font-medium rounded-xl bg-white text-black hover:bg-zinc-200 transition-colors motion-safe:active:scale-[0.99] motion-safe:transition-[colors,transform] cursor-pointer disabled:opacity-50"
+						className="h-8 px-4 text-xs font-medium rounded-md bg-[var(--color-cta-bg)] text-[var(--color-cta-text)] hover:bg-[var(--color-cta-bg-hover)] transition-colors motion-safe:active:scale-[0.99] motion-safe:transition-[colors,transform] cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 					>
-						{createProjectMutation.isPending ? "Creating..." : "Create Project"}
+						{createProjectMutation.isPending ? "Creating…" : "Create Project"}
 					</button>
 				</div>
 			</form>

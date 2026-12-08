@@ -30,7 +30,6 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 	const projectRef = useRef<HTMLDivElement>(null);
 	const projectTriggerRef = useRef<HTMLButtonElement>(null);
 
-	// Server state via TanStack Query
 	const { data: workspaces = [] } = useWorkspacesQuery();
 	const { data: projects = [] } = useProjectsQuery(
 		projectApiAvailable ? activeWorkspaceId : null,
@@ -68,7 +67,7 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 	return (
 		<>
 			<nav
-				className="flex items-center gap-1.5 text-xs text-[#909092]"
+				className="flex items-center gap-1.5 min-w-0 text-xs leading-[1.25] text-[var(--color-text-muted)]"
 				aria-label="Breadcrumb Navigation"
 			>
 				{/* Root: {Home symbol} */}
@@ -76,48 +75,52 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 					to="/"
 					title="Home"
 					aria-label="Home"
-					className="flex items-center text-[#909092] hover:text-[#fefefe] transition-colors p-1 rounded-[6px] hover:bg-white/[0.04]"
+					className="shrink-0 flex items-center text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] transition-colors p-1 rounded-[6px] hover:bg-[var(--color-bg-hover-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 				>
-					<Home className="w-3.5 h-3.5" />
+					<Home className="w-3.5 h-3.5 shrink-0" />
 				</Link>
 
 				{/* Render / {workspace toggle} ONLY when on a workspace route */}
 				{currentWorkspace !== null ? (
 					<>
-						<span className="text-[#3f3f46] text-xs font-light select-none">
+						<span
+							aria-hidden="true"
+							className="text-[var(--color-text-muted)] text-xs font-light select-none shrink-0"
+						>
 							/
 						</span>
 
-						<div className="relative" ref={workspaceRef}>
+						<div className="relative min-w-0" ref={workspaceRef}>
 							<button
 								ref={workspaceTriggerRef}
 								type="button"
+								title={currentWorkspace.name}
 								onClick={() => {
 									setIsWorkspaceOpen((prev) => !prev);
 									setIsProjectOpen(false);
 								}}
-								className={`flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer ${
+								className={`flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer min-w-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)] ${
 									isWorkspaceOpen
-										? "bg-[#28282a] text-[#fefefe]"
-										: "text-[#c4c4cc] hover:text-[#fefefe] hover:bg-white/[0.04]"
+										? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)]"
+										: "text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-hover-tint)]"
 								}`}
 								aria-haspopup="menu"
 								aria-expanded={isWorkspaceOpen}
 								aria-label={`Workspace: ${currentWorkspace.name}`}
 							>
-								<span className="truncate max-w-[140px]">
+								<span className="truncate max-w-[96px] sm:max-w-[140px]">
 									{currentWorkspace.name}
 								</span>
-								<ChevronDown className="w-3 h-3 text-[#909092]" />
+								<ChevronDown className="w-3 h-3 shrink-0 text-[var(--color-text-muted)]" />
 							</button>
 
 							{isWorkspaceOpen ? (
 								<div
 									role="menu"
 									aria-label="Select Workspace"
-									className="absolute left-0 top-full mt-1.5 w-52 rounded-xl bg-[#222224] border border-white/[0.08] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
+									className="absolute start-0 top-full mt-1.5 w-52 rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
 								>
-									<div className="px-2.5 py-1 text-[11px] font-medium text-[#909092]">
+									<div className="px-2.5 py-1 text-[0.6875rem] font-medium text-[var(--color-text-muted)]">
 										Workspace
 									</div>
 									{workspaces.map((w) => {
@@ -127,6 +130,7 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 												key={w.id}
 												type="button"
 												role="menuitem"
+												title={w.name}
 												onClick={() => {
 													setIsWorkspaceOpen(false);
 													navigate({
@@ -134,20 +138,20 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 														params: { workspaceId: w.id },
 													});
 												}}
-												className={`w-full h-7 flex items-center justify-between px-2.5 rounded-[6px] text-left transition-colors cursor-pointer ${
+												className={`w-full h-7 flex items-center justify-between gap-2 px-2.5 rounded-[6px] text-start transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)] ${
 													isSelected
-														? "bg-[#28282a] text-[#fefefe] font-medium"
-														: "text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]"
+														? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)] font-medium"
+														: "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover-tint)]"
 												}`}
 											>
-												<span className="truncate">{w.name}</span>
+												<span className="min-w-0 truncate">{w.name}</span>
 												{isSelected ? (
-													<Check className="w-3.5 h-3.5 text-[#fefefe]" />
+													<Check className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-heading)]" />
 												) : null}
 											</button>
 										);
 									})}
-									<div className="my-1 h-px bg-white/[0.06]" />
+									<div className="my-1 h-px bg-[var(--color-border-subtle)]" />
 									<button
 										type="button"
 										role="menuitem"
@@ -159,9 +163,9 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 												setIsCreateWorkspaceOpen(true);
 											}
 										}}
-										className="w-full h-7 flex items-center gap-1.5 px-2.5 rounded-[6px] text-left text-[#909092] hover:text-[#fefefe] hover:bg-white/[0.04] transition-colors cursor-pointer"
+										className="w-full h-7 flex items-center gap-1.5 px-2.5 rounded-[6px] text-start text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-hover-tint)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 									>
-										<Plus className="w-3.5 h-3.5" />
+										<Plus className="w-3.5 h-3.5 shrink-0" />
 										<span>Create Workspace</span>
 									</button>
 								</div>
@@ -173,40 +177,44 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 				{/* Render / {project toggle} ONLY when on a project route */}
 				{currentWorkspace !== null && currentProject !== null ? (
 					<>
-						<span className="text-[#3f3f46] text-xs font-light select-none">
+						<span
+							aria-hidden="true"
+							className="text-[var(--color-text-muted)] text-xs font-light select-none shrink-0"
+						>
 							/
 						</span>
 
-						<div className="relative" ref={projectRef}>
+						<div className="relative min-w-0" ref={projectRef}>
 							<button
 								ref={projectTriggerRef}
 								type="button"
+								title={currentProject.name}
 								onClick={() => {
 									setIsProjectOpen((prev) => !prev);
 									setIsWorkspaceOpen(false);
 								}}
-								className={`flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer ${
+								className={`flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-xs font-medium transition-colors cursor-pointer min-w-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)] ${
 									isProjectOpen
-										? "bg-[#28282a] text-[#fefefe]"
-										: "text-[#c4c4cc] hover:text-[#fefefe] hover:bg-white/[0.04]"
+										? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)]"
+										: "text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-hover-tint)]"
 								}`}
 								aria-haspopup="menu"
 								aria-expanded={isProjectOpen}
 								aria-label={`Project: ${currentProject.name}`}
 							>
-								<span className="truncate max-w-[130px]">
+								<span className="truncate max-w-[84px] sm:max-w-[130px]">
 									{currentProject.name}
 								</span>
-								<ChevronDown className="w-3 h-3 text-[#909092]" />
+								<ChevronDown className="w-3 h-3 shrink-0 text-[var(--color-text-muted)]" />
 							</button>
 
 							{isProjectOpen ? (
 								<div
 									role="menu"
 									aria-label="Select Project"
-									className="absolute left-0 top-full mt-1.5 w-48 rounded-xl bg-[#222224] border border-white/[0.08] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
+									className="absolute start-0 top-full mt-1.5 w-48 rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] shadow-2xl p-1 z-50 text-xs flex flex-col gap-0.5"
 								>
-									<div className="px-2.5 py-1 text-[11px] font-medium text-[#909092]">
+									<div className="px-2.5 py-1 text-[0.6875rem] font-medium text-[var(--color-text-muted)]">
 										Projects in this Workspace
 									</div>
 									{projects.length > 0 ? (
@@ -217,6 +225,7 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 													key={p.id}
 													type="button"
 													role="menuitem"
+													title={p.name}
 													onClick={() => {
 														setIsProjectOpen(false);
 														navigate({
@@ -227,25 +236,25 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 															},
 														});
 													}}
-													className={`w-full h-7 flex items-center justify-between px-2.5 rounded-[6px] text-left transition-colors cursor-pointer ${
+													className={`w-full h-7 flex items-center justify-between gap-2 px-2.5 rounded-[6px] text-start transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)] ${
 														isSelected
-															? "bg-[#28282a] text-[#fefefe] font-medium"
-															: "text-[#909092] hover:text-[#e4e4e7] hover:bg-white/[0.04]"
+															? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)] font-medium"
+															: "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover-tint)]"
 													}`}
 												>
-													<span className="truncate">{p.name}</span>
+													<span className="min-w-0 truncate">{p.name}</span>
 													{isSelected ? (
-														<Check className="w-3.5 h-3.5 text-[#fefefe]" />
+														<Check className="w-3.5 h-3.5 shrink-0 text-[var(--color-text-heading)]" />
 													) : null}
 												</button>
 											);
 										})
 									) : (
-										<div className="px-2.5 py-2 text-xs text-[#909092]">
+										<div className="px-2.5 py-2 text-xs text-[var(--color-text-muted)]">
 											No projects found
 										</div>
 									)}
-									<div className="my-1 h-px bg-white/[0.06]" />
+									<div className="my-1 h-px bg-[var(--color-border-subtle)]" />
 									<button
 										type="button"
 										role="menuitem"
@@ -253,9 +262,9 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 											setIsProjectOpen(false);
 											setIsCreateProjectOpen(true);
 										}}
-										className="w-full h-7 flex items-center gap-1.5 px-2.5 rounded-[6px] text-left text-[#909092] hover:text-[#fefefe] hover:bg-white/[0.04] transition-colors cursor-pointer"
+										className="w-full h-7 flex items-center gap-1.5 px-2.5 rounded-[6px] text-start text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-hover-tint)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 									>
-										<Plus className="w-3.5 h-3.5" />
+										<Plus className="w-3.5 h-3.5 shrink-0" />
 										<span>New Project</span>
 									</button>
 								</div>

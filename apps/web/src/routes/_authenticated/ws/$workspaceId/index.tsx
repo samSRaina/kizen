@@ -13,18 +13,18 @@ export const Route = createFileRoute("/_authenticated/ws/$workspaceId/")({
 });
 
 const WORKSPACE_SKELETON = (
-	<div className="h-full w-full p-8 max-w-5xl mx-auto flex flex-col gap-6 motion-safe:animate-pulse">
-		<div className="h-10 w-48 bg-white/[0.05] rounded-xl" />
-		<div className="h-24 w-full bg-[#202022] rounded-2xl" />
+	<div className="h-full w-full p-6 max-w-5xl mx-auto flex flex-col gap-5 motion-safe:animate-pulse">
+		<div className="h-8 w-48 bg-white/[0.05] rounded-lg" />
+		<div className="h-24 w-full bg-[var(--color-bg-surface)] rounded-lg" />
 	</div>
 );
 
 const PROJECTS_SKELETON = (
-	<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+	<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 		{[1, 2, 3].map((n) => (
 			<div
 				key={n}
-				className="w-full bg-[#202022] rounded-2xl p-5 min-h-[140px] motion-safe:animate-pulse"
+				className="w-full bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-4 min-h-[112px] motion-safe:animate-pulse"
 			/>
 		))}
 	</div>
@@ -70,17 +70,17 @@ function WorkspaceDetailPage() {
 
 	if (isWorkspaceError || !workspace) {
 		return (
-			<div className="h-full w-full p-8 max-w-5xl mx-auto flex flex-col items-center justify-center gap-3 text-center">
-				<p className="text-sm font-medium text-[#ededef]">
+			<div className="h-full w-full p-6 max-w-5xl mx-auto flex flex-col items-center justify-center gap-3 text-center">
+				<p className="text-sm leading-[1.35] font-medium text-[var(--color-text-body)]">
 					Could not load workspace
 				</p>
-				<p className="text-xs text-[#909092]">
+				<p className="text-xs leading-[1.5] text-[var(--color-text-muted)] [text-wrap:pretty]">
 					{workspaceError?.message || "Workspace not found"}
 				</p>
 				<button
 					type="button"
 					onClick={() => refetchWorkspace()}
-					className="h-8 px-3 rounded-lg bg-[#262628] text-xs text-white cursor-pointer"
+					className="h-8 px-3 rounded-md bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-heading)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 				>
 					Retry
 				</button>
@@ -89,40 +89,45 @@ function WorkspaceDetailPage() {
 	}
 
 	return (
-		<div className="h-full w-full overflow-y-auto px-4 sm:px-8 pt-8 pb-12 max-w-5xl mx-auto flex flex-col gap-9 select-none">
+		<div className="h-full w-full overflow-y-auto px-4 sm:px-6 pt-6 pb-12 max-w-5xl mx-auto flex flex-col gap-6">
 			{/* Header: Title + Metadata pill */}
-			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-				<div>
-					<h1 className="text-2xl sm:text-3xl font-semibold text-[#f4f4f5] tracking-tight">
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border-subtle)]">
+				<div className="min-w-0">
+					<h1 className="text-[clamp(1.375rem,2.5vw,1.75rem)] leading-[1.2] font-semibold text-[var(--color-text-heading)] tracking-[-0.02em] break-words [text-wrap:balance]">
 						{workspace.name}
 					</h1>
-					<p className="text-xs text-[#909092] mt-0.5">
+					<p className="text-[0.8125rem] leading-[1.5] text-[var(--color-text-muted)] mt-1 [text-wrap:pretty] max-w-2xl">
 						{workspace.description || "Workspace overview and client projects."}
 					</p>
 				</div>
 
 				{/* Right metadata badges & Create Project action */}
-				<div className="flex items-center gap-2.5 self-start sm:self-auto">
+				<div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
 					{projectApiAvailable ? (
 						<button
 							type="button"
 							onClick={() => setIsCreateProjectOpen(true)}
 							title="Create project"
 							aria-label="Create project"
-							className="w-7 h-7 rounded-[6px] text-white hover:bg-[#28282a] flex items-center justify-center transition-colors cursor-pointer"
+							className="w-7 h-7 rounded-[6px] text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 						>
-							<Plus className="w-4 h-4" />
+							<Plus className="w-4 h-4 shrink-0" />
 						</button>
 					) : null}
 
-					<div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#222224] text-xs font-medium text-[#d4d4d8]">
-						<span className="font-mono text-[11px] text-[#d4d4d8]">
+					<div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] text-xs font-medium text-[var(--color-text-secondary)]">
+						<span className="font-mono tabular-nums text-[0.6875rem] text-[var(--color-text-secondary)]">
 							${workspace.default_hourly_rate}/hr
 						</span>
 						{projectApiAvailable ? (
 							<>
-								<span className="text-[#3f3f46]">·</span>
-								<span className="text-[#909092] font-mono text-[11px]">
+								<span
+									aria-hidden="true"
+									className="text-[var(--color-text-muted)]"
+								>
+									·
+								</span>
+								<span className="text-[var(--color-text-muted)] font-mono tabular-nums text-[0.6875rem]">
 									{projects.length}{" "}
 									{projects.length === 1 ? "project" : "projects"}
 								</span>
@@ -140,14 +145,14 @@ function WorkspaceDetailPage() {
 
 					{/* Projects Error State */}
 					{isProjectsError ? (
-						<div className="bg-[#202022] rounded-2xl p-5 text-center flex flex-col items-center gap-2">
-							<p className="text-xs text-[#ededef]">
+						<div className="bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-5 text-center flex flex-col items-center gap-2">
+							<p className="text-xs leading-[1.5] text-[var(--color-text-body)]">
 								Failed to load projects: {projectsError?.message}
 							</p>
 							<button
 								type="button"
 								onClick={() => refetchProjects()}
-								className="text-xs text-white bg-[#262628] px-2.5 py-1 rounded cursor-pointer"
+								className="h-7 px-2.5 rounded-md text-xs text-[var(--color-text-heading)] bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 							>
 								Retry
 							</button>
@@ -156,9 +161,11 @@ function WorkspaceDetailPage() {
 
 					{/* Projects Empty State */}
 					{!isProjectsLoading && !isProjectsError && projects.length === 0 ? (
-						<div className="bg-[#202022] rounded-2xl p-8 text-center text-xs text-[#909092] flex flex-col items-center gap-2">
-							<p className="font-medium text-[#ededef]">No projects found</p>
-							<p className="text-[11px]">
+						<div className="bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-8 text-center text-xs text-[var(--color-text-muted)] flex flex-col items-center gap-1.5">
+							<p className="text-[0.8125rem] font-medium text-[var(--color-text-body)]">
+								No projects found
+							</p>
+							<p className="text-xs leading-[1.5] [text-wrap:pretty]">
 								Create your first project in this workspace to track tasks.
 							</p>
 						</div>
@@ -166,7 +173,7 @@ function WorkspaceDetailPage() {
 
 					{/* Projects Grid */}
 					{!isProjectsLoading && !isProjectsError && projects.length > 0 ? (
-						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 							{displayedProjects.map((project) => (
 								<ReferenceCard
 									key={project.id}
@@ -187,7 +194,7 @@ function WorkspaceDetailPage() {
 							<button
 								type="button"
 								onClick={() => setShowAllProjects((prev) => !prev)}
-								className="text-xs text-[#909092] hover:text-[#fefefe] transition-colors cursor-pointer"
+								className="px-2.5 py-1 rounded-md text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-hover-tint)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 							>
 								{showAllProjects ? "Show less" : "See more"}
 							</button>

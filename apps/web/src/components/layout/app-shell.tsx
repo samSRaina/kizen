@@ -22,7 +22,7 @@ export function AppShell({ children }: AppShellProps) {
 		return false;
 	});
 
-	// On client mount, sync with localStorage if no explicit URL param was provided
+	// On client mount, sync with localStorage or collapse automatically on narrow viewports
 	useEffect(() => {
 		if (urlCollapsed !== null) {
 			setIsCollapsed(urlCollapsed === "true");
@@ -32,6 +32,10 @@ export function AppShell({ children }: AppShellProps) {
 			const stored = localStorage.getItem(STORAGE_KEY);
 			if (stored !== null) {
 				setIsCollapsed(JSON.parse(stored));
+				return;
+			}
+			if (!window.matchMedia("(min-width: 768px)").matches) {
+				setIsCollapsed(true);
 			}
 		} catch {
 			// ignore storage errors
@@ -52,8 +56,31 @@ export function AppShell({ children }: AppShellProps) {
 		});
 	};
 
+	const handleCloseMobileSidebar = () => {
+		if (
+			typeof window !== "undefined" &&
+			!window.matchMedia("(min-width: 768px)").matches
+		) {
+			setIsCollapsed(true);
+		}
+	};
+
+	useEffect(() => {
+		if (!isSidebarOpen) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (
+				event.key === "Escape" &&
+				!window.matchMedia("(min-width: 768px)").matches
+			) {
+				setIsCollapsed(true);
+			}
+		};
+		document.addEventListener("keydown", onKeyDown);
+		return () => document.removeEventListener("keydown", onKeyDown);
+	}, [isSidebarOpen]);
+
 	return (
-		<div className="kizen-shell h-dvh w-full overflow-hidden flex flex-col bg-[#111112] text-[#f4f4f5] font-sans">
+		<div className="kizen-shell h-dvh w-full overflow-hidden flex flex-col bg-[var(--color-bg-chrome)] text-[var(--color-text-primary)] font-sans">
 			{/* Top persistent taskbar */}
 			<Taskbar
 				isSidebarOpen={isSidebarOpen}
@@ -61,14 +88,28 @@ export function AppShell({ children }: AppShellProps) {
 			/>
 
 			{/* Shell Body: Sidebar + Framed Main Viewport Window */}
-			<div className="flex-1 min-h-0 relative flex overflow-hidden bg-[#111112]">
+			<div className="flex-1 min-h-0 relative flex overflow-hidden bg-[var(--color-bg-chrome)]">
+				{/* Mobile backdrop scrim when sidebar overlays narrow viewports */}
+				{isSidebarOpen ? (
+					<button
+						type="button"
+						aria-label="Close navigation sidebar"
+						onClick={handleCloseMobileSidebar}
+						className="md:hidden fixed inset-0 top-9 z-20 bg-black/50 cursor-default"
+					/>
+				) : null}
+
 				{/* Left collapsible sidebar */}
-				<Sidebar id="app-sidebar" isOpen={isSidebarOpen} />
+				<Sidebar
+					id="app-sidebar"
+					isOpen={isSidebarOpen}
+					onNavigate={handleCloseMobileSidebar}
+				/>
 
 				{/* Main layout window inset inside #111112 chrome with 1px hairline border */}
 				<div
-					className={`flex-1 min-h-0 mr-2 mb-2 flex flex-col bg-[#19191a] border border-[#222224] rounded-lg overflow-hidden motion-safe:transition-[margin-left] motion-safe:duration-200 motion-safe:ease-in-out ${
-						isSidebarOpen ? "ml-[210px]" : "ml-2"
+					className={`flex-1 min-w-0 min-h-0 me-2 mb-2 flex flex-col bg-[var(--color-bg-canvas)] border border-[var(--color-border-hairline)] rounded-lg overflow-hidden motion-safe:transition-[margin-inline-start] motion-safe:duration-200 motion-safe:ease-in-out ${
+						isSidebarOpen ? "ms-2 md:ms-[210px]" : "ms-2"
 					}`}
 				>
 					<main className="flex-1 min-h-0 overflow-y-auto flex flex-col">

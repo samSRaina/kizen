@@ -12,12 +12,12 @@ type MagneticAsciiProps = {
 
 const defaultText = "kizen";
 const fieldGlyphs = " .:;-~=+*";
-const fieldInk = "#394755";
-const markInk = "#cbd5e1";
+const fieldInk = "#3f3f44";
+const markInk = "#ededef";
 const pointerSpring = { stiffness: 880, damping: 33, mass: 0.32 };
 const rimColors = Array.from({ length: 32 }, (_, i) => {
 	const t = i / 31;
-	return `rgb(${57 + 31 * t} ${71 + 95 * t} ${85 + 170 * t})`;
+	return `rgb(${Math.round(63 + 174 * t)} ${Math.round(63 + 174 * t)} ${Math.round(68 + 171 * t)})`;
 });
 
 type Pointer = { x: number; y: number; strength: number };
@@ -39,7 +39,7 @@ function draw(
 		Math.min(width, height) / 640,
 	);
 	const fontSize = Math.max(6.5, 11 * scale, width / 320, height / 160);
-	ctx.font = `${fontSize}px ui-monospace, monospace`;
+	ctx.font = `${fontSize}px "JetBrains Mono Variable", ui-monospace, monospace`;
 	ctx.textBaseline = "middle";
 	ctx.fontKerning = "none";
 	const pitch = ctx.measureText("M").width;
