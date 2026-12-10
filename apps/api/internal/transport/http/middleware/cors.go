@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+
+	"github.com/samsraina/kizen/internal/transport/http/httpx"
 )
 
 // NewCORS grants the configured web origin access to cookie-authenticated
@@ -23,7 +25,7 @@ func NewCORS(webOrigin string) (func(http.Handler) http.Handler, error) {
 			w.Header().Add("Vary", "Sec-Fetch-Site")
 			origin := r.Header.Get("Origin")
 			if (origin != "" && origin != webOrigin) || protection.Check(r) != nil {
-				http.Error(w, "origin forbidden", http.StatusForbidden)
+				httpx.Write(w, r, http.StatusForbidden, "origin forbidden")
 				return
 			}
 			if origin != "" {

@@ -1,0 +1,62 @@
+Problem400:
+  description: Invalid input
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails
+
+Problem401:
+  description: Authentication required
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails
+
+Problem403:
+  description: Origin forbidden
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails
+
+Problem404:
+  description: Resource or parent not found
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails
+
+Problem413:
+  description: Request body too large
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails
+
+Problem415:
+  description: Expected application/json
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails
+
+Problem500:
+  description: Operation failed
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails
+
+Problem502:
+  description: Session verification unavailable
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails
+
+Problem503:
+  description: Database unavailable
+  content:
+    application/problem+json:
+      schema:
+        $ref: ../schemas/errors.yaml#/ProblemDetails

@@ -1,0 +1,23 @@
+WorkspaceID:
+  name: workspaceID
+  in: path
+  required: true
+  description: Workspace UUID
+  schema:
+    $ref: ../schemas/common.yaml#/UUID
+
+ProjectID:
+  name: projectID
+  in: path
+  required: true
+  description: Project UUID
+  schema:
+    $ref: ../schemas/common.yaml#/UUID
+
+TaskID:
+  name: taskID
+  in: path
+  required: true
+  description: Task UUID
+  schema:
+    $ref: ../schemas/common.yaml#/UUID

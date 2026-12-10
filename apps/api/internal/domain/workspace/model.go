@@ -1,9 +1,12 @@
 package workspace
 
-import "time"
+import (
+	"time"
+	"uuid"
+)
 
 type Workspace struct {
-	ID              string
+	ID              uuid.UUID
 	OwnerID         string
 	Name            string
 	Description     *string

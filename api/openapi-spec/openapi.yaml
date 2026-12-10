@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: Kizen API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development
+  - url: /api/v1
+    description: Versioned API base path
+security:
+  - sessionCookie: []
+tags:
+  - name: Health
+    description: Service readiness checks
+  - name: Workspaces
+    description: Client engagement workspaces and billing baselines
+  - name: Projects
+    description: Projects nested inside workspaces
+  - name: Tasks
+    description: Project tasks and lifecycle status transitions
+paths:
+  /healthz:
+    $ref: ./paths/health.yaml#/healthz
+  /ws:
+    $ref: ./paths/workspaces.yaml#/collection
+  /ws/{workspaceID}:
+    $ref: ./paths/workspaces.yaml#/item
+  /ws/{workspaceID}/p:
+    $ref: ./paths/projects.yaml#/collection
+  /ws/{workspaceID}/p/{projectID}:
+    $ref: ./paths/projects.yaml#/item
+  /ws/{workspaceID}/p/{projectID}/tasks:
+    $ref: ./paths/tasks.yaml#/collection
+  /ws/{workspaceID}/p/{projectID}/tasks/{taskID}:
+    $ref: ./paths/tasks.yaml#/item
+  /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore:
+    $ref: ./paths/tasks.yaml#/restore
+components:
+  securitySchemes:
+    sessionCookie:
+      $ref: ./components/securitySchemes/sessionCookie.yaml
+  parameters:
+    WorkspaceID:
+      $ref: ./components/parameters/pathIds.yaml#/WorkspaceID
+    ProjectID:
+      $ref: ./components/parameters/pathIds.yaml#/ProjectID
+    TaskID:
+      $ref: ./components/parameters/pathIds.yaml#/TaskID
+  responses:
+    Problem400:
+      $ref: ./components/responses/problems.yaml#/Problem400
+    Problem401:
+      $ref: ./components/responses/problems.yaml#/Problem401
+    Problem403:
+      $ref: ./components/responses/problems.yaml#/Problem403
+    Problem404:
+      $ref: ./components/responses/problems.yaml#/Problem404
+    Problem413:
+      $ref: ./components/responses/problems.yaml#/Problem413
+    Problem415:
+      $ref: ./components/responses/problems.yaml#/Problem415
+    Problem500:
+      $ref: ./components/responses/problems.yaml#/Problem500
+    Problem502:
+      $ref: ./components/responses/problems.yaml#/Problem502
+    Problem503:
+      $ref: ./components/responses/problems.yaml#/Problem503
+  schemas:
+    UUID:
+      $ref: ./components/schemas/common.yaml#/UUID
+    ProblemDetails:
+      $ref: ./components/schemas/errors.yaml#/ProblemDetails
+    CreateWorkspace:
+      $ref: ./components/schemas/workspaces.yaml#/CreateWorkspace
+    Workspace:
+      $ref: ./components/schemas/workspaces.yaml#/Workspace
+    CreateProject:
+      $ref: ./components/schemas/projects.yaml#/CreateProject
+    Project:
+      $ref: ./components/schemas/projects.yaml#/Project
+    TaskStatus:
+      $ref: ./components/schemas/tasks.yaml#/TaskStatus
+    CreateTask:
+      $ref: ./components/schemas/tasks.yaml#/CreateTask
+    SetTaskStatus:
+      $ref: ./components/schemas/tasks.yaml#/SetTaskStatus
+    Task:
+      $ref: ./components/schemas/tasks.yaml#/Task

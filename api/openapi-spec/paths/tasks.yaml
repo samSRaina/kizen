@@ -1,0 +1,177 @@
+collection:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+  post:
+    operationId: createTask
+    summary: Create a task in a project
+    tags:
+      - Tasks
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tasks.yaml#/CreateTask
+    responses:
+      "201":
+        description: Task created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/tasks.yaml#/Task
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "413":
+        $ref: ../components/responses/problems.yaml#/Problem413
+      "415":
+        $ref: ../components/responses/problems.yaml#/Problem415
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+  get:
+    operationId: listTasks
+    summary: List tasks in a project
+    tags:
+      - Tasks
+    parameters:
+      - name: deleted
+        in: query
+        description: True lists only deleted tasks. False or omitted lists active tasks.
+        schema:
+          type: boolean
+          default: false
+    responses:
+      "200":
+        description: Project tasks
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/tasks.yaml#/Task
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+
+item:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+    - $ref: ../components/parameters/pathIds.yaml#/TaskID
+  get:
+    operationId: getTask
+    summary: Get a task by ID
+    tags:
+      - Tasks
+    responses:
+      "200":
+        description: Task
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/tasks.yaml#/Task
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+  patch:
+    operationId: setTaskStatus
+    summary: Update a task status
+    tags:
+      - Tasks
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tasks.yaml#/SetTaskStatus
+    responses:
+      "200":
+        description: Task status updated
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/tasks.yaml#/Task
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "413":
+        $ref: ../components/responses/problems.yaml#/Problem413
+      "415":
+        $ref: ../components/responses/problems.yaml#/Problem415
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+  delete:
+    operationId: deleteTask
+    summary: Soft-delete a task
+    tags:
+      - Tasks
+    responses:
+      "204":
+        description: Task soft-deleted
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+
+restore:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+    - $ref: ../components/parameters/pathIds.yaml#/TaskID
+  post:
+    operationId: restoreTask
+    summary: Restore a soft-deleted task
+    tags:
+      - Tasks
+    responses:
+      "200":
+        description: Task restored
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/tasks.yaml#/Task
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502

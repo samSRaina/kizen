@@ -1,0 +1,4 @@
+type: apiKey
+in: cookie
+name: better-auth.session_token
+description: Better Auth session cookie. HTTPS deployments may use its secure-prefixed name.

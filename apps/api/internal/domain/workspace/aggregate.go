@@ -1,6 +1,8 @@
 package workspace
 
-import "strings"
+import (
+	"strings"
+)
 
 // New constructs a workspace for persistence. PostgreSQL assigns its ID and timestamps.
 func New(ownerID, name string, description *string, hourlyRate int32) (Workspace, error) {

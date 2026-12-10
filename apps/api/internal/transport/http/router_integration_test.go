@@ -1,25 +1,50 @@
 package httptransport
 
 import (
-	"encoding/json/v2"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"uuid"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	projectrepo "github.com/samsraina/kizen/internal/adapters/repository/postgres/project"
-	taskrepo "github.com/samsraina/kizen/internal/adapters/repository/postgres/task"
-	postgres "github.com/samsraina/kizen/internal/adapters/repository/postgres/workspace"
-	project "github.com/samsraina/kizen/internal/application/project"
-	task "github.com/samsraina/kizen/internal/application/task"
-	application "github.com/samsraina/kizen/internal/application/workspace"
+	"github.com/samsraina/kizen/internal/adapters/repository/postgres"
 	"github.com/samsraina/kizen/internal/domain/authn"
+	"github.com/samsraina/kizen/internal/service"
 	"github.com/samsraina/kizen/internal/transport/http/middleware"
 )
+
+func TestAPIBasePathMatchesOpenAPISpec(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "api", "openapi-spec", "openapi.json"))
+	if err != nil {
+		t.Fatalf("read OpenAPI spec: %v", err)
+	}
+	var spec struct {
+		Servers []struct {
+			URL string `json:"url"`
+		} `json:"servers"`
+	}
+	if err := json.Unmarshal(raw, &spec); err != nil {
+		t.Fatalf("parse OpenAPI spec: %v", err)
+	}
+	if len(spec.Servers) == 0 {
+		t.Fatal("openapi servers missing")
+	}
+	for _, srv := range spec.Servers {
+		parsed, err := url.Parse(srv.URL)
+		if err != nil {
+			t.Fatalf("parse server URL %q: %v", srv.URL, err)
+		}
+		if parsed.Path != apiBasePath {
+			t.Fatalf("server URL %q path = %q, want %q", srv.URL, parsed.Path, apiBasePath)
+		}
+	}
+}
 
 type testAuthenticator struct{}
 
@@ -50,7 +75,7 @@ func TestWorkspaceOwnership(t *testing.T) {
 	}()
 
 	router, err := NewRouter(RouterConfig{
-		Server:      NewServer(application.NewService(postgres.NewRepository(pool)), project.NewService(projectrepo.NewRepository(pool)), task.NewService(taskrepo.NewRepository(pool)), pool.Ping),
+		Server:      NewServer(service.NewWorkspaceService(postgres.NewWorkspaceRepository(pool)), pool.Ping),
 		RequireAuth: middleware.NewAuthentication(testAuthenticator{}, slog.Default()).Require,
 		WebOrigin:   "http://localhost:3000",
 	})

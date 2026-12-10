@@ -1,0 +1,81 @@
+collection:
+  get:
+    operationId: listWorkspaces
+    summary: List owned workspaces
+    tags:
+      - Workspaces
+    responses:
+      "200":
+        description: Owned workspaces
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/workspaces.yaml#/Workspace
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+  post:
+    operationId: createWorkspace
+    summary: Create a workspace
+    tags:
+      - Workspaces
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workspaces.yaml#/CreateWorkspace
+    responses:
+      "201":
+        description: Workspace created
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/workspaces.yaml#/Workspace
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "413":
+        $ref: ../components/responses/problems.yaml#/Problem413
+      "415":
+        $ref: ../components/responses/problems.yaml#/Problem415
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+
+item:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+  get:
+    operationId: getWorkspace
+    summary: Get a workspace by ID
+    tags:
+      - Workspaces
+    responses:
+      "200":
+        description: Workspace
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/workspaces.yaml#/Workspace
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502

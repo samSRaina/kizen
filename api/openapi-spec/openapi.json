@@ -8,11 +8,42 @@
     {
       "url": "http://localhost:8080/api/v1",
       "description": "Local development"
+    },
+    {
+      "url": "/api/v1",
+      "description": "Versioned API base path"
+    }
+  ],
+  "security": [
+    {
+      "sessionCookie": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Service readiness checks"
+    },
+    {
+      "name": "Workspaces",
+      "description": "Client engagement workspaces and billing baselines"
+    },
+    {
+      "name": "Projects",
+      "description": "Projects nested inside workspaces"
+    },
+    {
+      "name": "Tasks",
+      "description": "Project tasks and lifecycle status transitions"
     }
   ],
   "paths": {
     "/healthz": {
       "servers": [
+        {
+          "url": "http://localhost:8080",
+          "description": "Local development"
+        },
         {
           "url": "/",
           "description": "API origin"
@@ -20,39 +51,33 @@
       ],
       "get": {
         "operationId": "getHealth",
+        "summary": "Check API and database readiness",
+        "tags": [
+          "Health"
+        ],
         "security": [],
         "responses": {
           "204": {
             "description": "Database reachable"
           },
           "503": {
-            "description": "Database unavailable",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem503"
           }
         }
       },
       "head": {
         "operationId": "headHealth",
+        "summary": "Check API and database readiness headers",
+        "tags": [
+          "Health"
+        ],
         "security": [],
         "responses": {
           "204": {
             "description": "Database reachable"
           },
           "503": {
-            "description": "Database unavailable",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem503"
           }
         }
       }
@@ -60,10 +85,9 @@
     "/ws": {
       "get": {
         "operationId": "listWorkspaces",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "List owned workspaces",
+        "tags": [
+          "Workspaces"
         ],
         "responses": {
           "200": {
@@ -79,44 +103,25 @@
               }
             }
           },
-          "500": {
-            "description": "Workspace operation failed",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
           "401": {
-            "description": "Authentication required",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "description": "Session verification unavailable",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem502"
           }
         }
       },
       "post": {
         "operationId": "createWorkspace",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "Create a workspace",
+        "tags": [
+          "Workspaces"
         ],
         "requestBody": {
           "required": true,
@@ -140,86 +145,40 @@
             }
           },
           "400": {
-            "description": "Invalid workspace payload",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Workspace payload is too large",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Content-Type must be application/json",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Workspace operation failed",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem400"
           },
           "401": {
-            "description": "Authentication required",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "description": "Session verification unavailable",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem502"
           }
         }
       }
     },
-    "/ws/{id}": {
+    "/ws/{workspaceID}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceID"
+        }
+      ],
       "get": {
         "operationId": "getWorkspace",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Workspace UUID",
-            "schema": {
-              "type": "string"
-            }
-          }
+        "summary": "Get a workspace by ID",
+        "tags": [
+          "Workspaces"
         ],
         "responses": {
           "200": {
@@ -232,45 +191,20 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
           "404": {
-            "description": "Workspace not found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem404"
           },
           "500": {
-            "description": "Workspace operation failed",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "description": "Session verification unavailable",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Problem502"
           }
         }
       }
@@ -278,21 +212,14 @@
     "/ws/{workspaceID}/p": {
       "parameters": [
         {
-          "name": "workspaceID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "workspaceID UUID"
+          "$ref": "#/components/parameters/WorkspaceID"
         }
       ],
       "post": {
         "operationId": "createProject",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "Create a project in a workspace",
+        "tags": [
+          "Projects"
         ],
         "requestBody": {
           "required": true,
@@ -306,7 +233,7 @@
         },
         "responses": {
           "201": {
-            "description": "createProject",
+            "description": "Project created",
             "content": {
               "application/json": {
                 "schema": {
@@ -315,42 +242,41 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
-          },
-          "500": {
-            "$ref": "#/components/responses/Error500"
-          },
-          "502": {
-            "$ref": "#/components/responses/Error502"
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Problem404"
           },
           "413": {
-            "$ref": "#/components/responses/Error413"
+            "$ref": "#/components/responses/Problem413"
           },
           "415": {
-            "$ref": "#/components/responses/Error415"
+            "$ref": "#/components/responses/Problem415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
           }
         }
       },
       "get": {
         "operationId": "listProjects",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "List projects in a workspace",
+        "tags": [
+          "Projects"
         ],
         "responses": {
           "200": {
-            "description": "listProjects",
+            "description": "Workspace projects",
             "content": {
               "application/json": {
                 "schema": {
@@ -363,19 +289,19 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Problem404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "$ref": "#/components/responses/Error502"
+            "$ref": "#/components/responses/Problem502"
           }
         }
       }
@@ -383,34 +309,21 @@
     "/ws/{workspaceID}/p/{projectID}": {
       "parameters": [
         {
-          "name": "workspaceID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "workspaceID UUID"
+          "$ref": "#/components/parameters/WorkspaceID"
         },
         {
-          "name": "projectID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "projectID UUID"
+          "$ref": "#/components/parameters/ProjectID"
         }
       ],
       "get": {
         "operationId": "getProject",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "Get a project by ID",
+        "tags": [
+          "Projects"
         ],
         "responses": {
           "200": {
-            "description": "getProject",
+            "description": "Project",
             "content": {
               "application/json": {
                 "schema": {
@@ -420,19 +333,19 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Problem404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "$ref": "#/components/responses/Error502"
+            "$ref": "#/components/responses/Problem502"
           }
         }
       }
@@ -440,30 +353,17 @@
     "/ws/{workspaceID}/p/{projectID}/tasks": {
       "parameters": [
         {
-          "name": "workspaceID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "workspaceID UUID"
+          "$ref": "#/components/parameters/WorkspaceID"
         },
         {
-          "name": "projectID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "projectID UUID"
+          "$ref": "#/components/parameters/ProjectID"
         }
       ],
       "post": {
         "operationId": "createTask",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "Create a task in a project",
+        "tags": [
+          "Tasks"
         ],
         "requestBody": {
           "required": true,
@@ -477,7 +377,7 @@
         },
         "responses": {
           "201": {
-            "description": "createTask",
+            "description": "Task created",
             "content": {
               "application/json": {
                 "schema": {
@@ -486,42 +386,52 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
-          },
-          "500": {
-            "$ref": "#/components/responses/Error500"
-          },
-          "502": {
-            "$ref": "#/components/responses/Error502"
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Problem404"
           },
           "413": {
-            "$ref": "#/components/responses/Error413"
+            "$ref": "#/components/responses/Problem413"
           },
           "415": {
-            "$ref": "#/components/responses/Error415"
+            "$ref": "#/components/responses/Problem415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
           }
         }
       },
       "get": {
         "operationId": "listTasks",
-        "security": [
+        "summary": "List tasks in a project",
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
           {
-            "sessionCookie": []
+            "name": "deleted",
+            "in": "query",
+            "description": "True lists only deleted tasks. False or omitted lists active tasks.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "listTasks",
+            "description": "Project tasks",
             "content": {
               "application/json": {
                 "schema": {
@@ -534,74 +444,44 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Problem404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "$ref": "#/components/responses/Error502"
+            "$ref": "#/components/responses/Problem502"
           }
-        },
-        "parameters": [
-          {
-            "name": "deleted",
-            "in": "query",
-            "description": "True lists only deleted tasks. False or omitted lists active tasks.",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
-          }
-        ]
+        }
       }
     },
     "/ws/{workspaceID}/p/{projectID}/tasks/{taskID}": {
       "parameters": [
         {
-          "name": "workspaceID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "workspaceID UUID"
+          "$ref": "#/components/parameters/WorkspaceID"
         },
         {
-          "name": "projectID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "projectID UUID"
+          "$ref": "#/components/parameters/ProjectID"
         },
         {
-          "name": "taskID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "taskID UUID"
+          "$ref": "#/components/parameters/TaskID"
         }
       ],
       "get": {
         "operationId": "getTask",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "Get a task by ID",
+        "tags": [
+          "Tasks"
         ],
         "responses": {
           "200": {
-            "description": "getTask",
+            "description": "Task",
             "content": {
               "application/json": {
                 "schema": {
@@ -611,28 +491,27 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Problem404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "$ref": "#/components/responses/Error502"
+            "$ref": "#/components/responses/Problem502"
           }
         }
       },
       "patch": {
         "operationId": "setTaskStatus",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "Update a task status",
+        "tags": [
+          "Tasks"
         ],
         "requestBody": {
           "required": true,
@@ -646,7 +525,7 @@
         },
         "responses": {
           "200": {
-            "description": "setTaskStatus",
+            "description": "Task status updated",
             "content": {
               "application/json": {
                 "schema": {
@@ -655,57 +534,56 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
-          },
-          "500": {
-            "$ref": "#/components/responses/Error500"
-          },
-          "502": {
-            "$ref": "#/components/responses/Error502"
-          },
-          "400": {
-            "$ref": "#/components/responses/Error400"
+            "$ref": "#/components/responses/Problem404"
           },
           "413": {
-            "$ref": "#/components/responses/Error413"
+            "$ref": "#/components/responses/Problem413"
           },
           "415": {
-            "$ref": "#/components/responses/Error415"
+            "$ref": "#/components/responses/Problem415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
           }
         }
       },
       "delete": {
         "operationId": "deleteTask",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "Soft-delete a task",
+        "tags": [
+          "Tasks"
         ],
         "responses": {
           "204": {
-            "description": "deleteTask"
+            "description": "Task soft-deleted"
           },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Problem404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "$ref": "#/components/responses/Error502"
+            "$ref": "#/components/responses/Problem502"
           }
         }
       }
@@ -713,43 +591,24 @@
     "/ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore": {
       "parameters": [
         {
-          "name": "workspaceID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "workspaceID UUID"
+          "$ref": "#/components/parameters/WorkspaceID"
         },
         {
-          "name": "projectID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "projectID UUID"
+          "$ref": "#/components/parameters/ProjectID"
         },
         {
-          "name": "taskID",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          },
-          "description": "taskID UUID"
+          "$ref": "#/components/parameters/TaskID"
         }
       ],
       "post": {
         "operationId": "restoreTask",
-        "security": [
-          {
-            "sessionCookie": []
-          }
+        "summary": "Restore a soft-deleted task",
+        "tags": [
+          "Tasks"
         ],
         "responses": {
           "200": {
-            "description": "restoreTask",
+            "description": "Task restored",
             "content": {
               "application/json": {
                 "schema": {
@@ -759,19 +618,19 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/Error401"
+            "$ref": "#/components/responses/Problem401"
           },
           "403": {
-            "$ref": "#/components/responses/Error403"
+            "$ref": "#/components/responses/Problem403"
           },
           "404": {
-            "$ref": "#/components/responses/Error404"
+            "$ref": "#/components/responses/Problem404"
           },
           "500": {
-            "$ref": "#/components/responses/Error500"
+            "$ref": "#/components/responses/Problem500"
           },
           "502": {
-            "$ref": "#/components/responses/Error502"
+            "$ref": "#/components/responses/Problem502"
           }
         }
       }
@@ -786,13 +645,177 @@
         "description": "Better Auth session cookie. HTTPS deployments may use its secure-prefixed name."
       }
     },
+    "parameters": {
+      "WorkspaceID": {
+        "name": "workspaceID",
+        "in": "path",
+        "required": true,
+        "description": "Workspace UUID",
+        "schema": {
+          "$ref": "#/components/schemas/UUID"
+        }
+      },
+      "ProjectID": {
+        "name": "projectID",
+        "in": "path",
+        "required": true,
+        "description": "Project UUID",
+        "schema": {
+          "$ref": "#/components/schemas/UUID"
+        }
+      },
+      "TaskID": {
+        "name": "taskID",
+        "in": "path",
+        "required": true,
+        "description": "Task UUID",
+        "schema": {
+          "$ref": "#/components/schemas/UUID"
+        }
+      }
+    },
+    "responses": {
+      "Problem400": {
+        "description": "Invalid input",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Problem401": {
+        "description": "Authentication required",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Problem403": {
+        "description": "Origin forbidden",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Problem404": {
+        "description": "Resource or parent not found",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Problem413": {
+        "description": "Request body too large",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Problem415": {
+        "description": "Expected application/json",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Problem500": {
+        "description": "Operation failed",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Problem502": {
+        "description": "Session verification unavailable",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Problem503": {
+        "description": "Database unavailable",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      }
+    },
     "schemas": {
+      "UUID": {
+        "type": "string",
+        "format": "uuid",
+        "x-go-type": "uuid.UUID",
+        "x-go-type-import": {
+          "path": "uuid"
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI reference identifying the problem type (RFC 9457)."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Short, human-readable summary of the problem type."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 100,
+            "maximum": 599,
+            "description": "HTTP status code generated by the origin server."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Human-readable explanation specific to this occurrence."
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "URI reference identifying the specific occurrence of the problem."
+          }
+        }
+      },
       "CreateWorkspace": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "name",
-          "default_hourly_rate"
+          "name"
         ],
         "properties": {
           "name": {
@@ -807,12 +830,13 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0,
-            "x-go-type": "*int32"
+            "default": 0
           }
         }
       },
       "Workspace": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "id",
           "owner_id",
@@ -824,9 +848,7 @@
         ],
         "properties": {
           "id": {
-            "type": "string",
-            "format": "uuid",
-            "x-go-type": "string"
+            "$ref": "#/components/schemas/UUID"
           },
           "owner_id": {
             "type": "string"
@@ -878,14 +900,10 @@
         ],
         "properties": {
           "id": {
-            "type": "string",
-            "format": "uuid",
-            "x-go-type": "string"
+            "$ref": "#/components/schemas/UUID"
           },
           "workspace_id": {
-            "type": "string",
-            "format": "uuid",
-            "x-go-type": "string"
+            "$ref": "#/components/schemas/UUID"
           },
           "name": {
             "type": "string",
@@ -904,46 +922,6 @@
           "inprogress",
           "done"
         ]
-      },
-      "Task": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "project_id",
-          "title",
-          "status",
-          "created_at",
-          "deleted_at"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "x-go-type": "string"
-          },
-          "project_id": {
-            "type": "string",
-            "format": "uuid",
-            "x-go-type": "string"
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1
-          },
-          "status": {
-            "$ref": "#/components/schemas/TaskStatus"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "deleted_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        }
       },
       "CreateTask": {
         "type": "object",
@@ -969,86 +947,40 @@
             "$ref": "#/components/schemas/TaskStatus"
           }
         }
-      }
-    },
-    "responses": {
-      "Error401": {
-        "description": "Authentication required",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            }
-          }
-        }
       },
-      "Error403": {
-        "description": "Origin forbidden",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "Error404": {
-        "description": "Resource or parent not found",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "Error500": {
-        "description": "Operation failed",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "Error502": {
-        "description": "Session verification unavailable",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "Error400": {
-        "description": "Invalid input",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "Error413": {
-        "description": "Request body too large",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "Error415": {
-        "description": "Expected application/json",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            }
+      "Task": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "project_id",
+          "title",
+          "status",
+          "created_at",
+          "deleted_at"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "project_id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       }

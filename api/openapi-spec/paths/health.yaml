@@ -1,0 +1,28 @@
+healthz:
+  servers:
+    - url: http://localhost:8080
+      description: Local development
+    - url: /
+      description: API origin
+  get:
+    operationId: getHealth
+    summary: Check API and database readiness
+    tags:
+      - Health
+    security: []
+    responses:
+      "204":
+        description: Database reachable
+      "503":
+        $ref: ../components/responses/problems.yaml#/Problem503
+  head:
+    operationId: headHealth
+    summary: Check API and database readiness headers
+    tags:
+      - Health
+    security: []
+    responses:
+      "204":
+        description: Database reachable
+      "503":
+        $ref: ../components/responses/problems.yaml#/Problem503

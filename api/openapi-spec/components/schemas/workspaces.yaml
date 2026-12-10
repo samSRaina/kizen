@@ -1,0 +1,50 @@
+CreateWorkspace:
+  type: object
+  additionalProperties: false
+  required:
+    - name
+  properties:
+    name:
+      type: string
+      minLength: 1
+    description:
+      type: string
+      nullable: true
+    default_hourly_rate:
+      type: integer
+      format: int32
+      minimum: 0
+      default: 0
+
+Workspace:
+  type: object
+  additionalProperties: false
+  required:
+    - id
+    - owner_id
+    - name
+    - description
+    - default_hourly_rate
+    - created_at
+    - updated_at
+  properties:
+    id:
+      $ref: ./common.yaml#/UUID
+    owner_id:
+      type: string
+    name:
+      type: string
+      minLength: 1
+    description:
+      type: string
+      nullable: true
+    default_hourly_rate:
+      type: integer
+      format: int32
+      minimum: 0
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time

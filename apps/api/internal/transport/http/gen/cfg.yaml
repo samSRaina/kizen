@@ -4,4 +4,5 @@ generate:
   models: true
   chi-server: true
   strict-server: true
-  embedded-spec: true
+output-options:
+  include-tags: [Health, Workspaces]

@@ -1,0 +1,29 @@
+CreateProject:
+  type: object
+  additionalProperties: false
+  required:
+    - name
+  properties:
+    name:
+      type: string
+      minLength: 1
+
+Project:
+  type: object
+  additionalProperties: false
+  required:
+    - id
+    - workspace_id
+    - name
+    - created_at
+  properties:
+    id:
+      $ref: ./common.yaml#/UUID
+    workspace_id:
+      $ref: ./common.yaml#/UUID
+    name:
+      type: string
+      minLength: 1
+    created_at:
+      type: string
+      format: date-time
