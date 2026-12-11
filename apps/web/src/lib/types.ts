@@ -1,58 +1,34 @@
 /**
- * Core domain types for Kizen
- * Conforms strictly to contracts/openapi.yaml
+ * Domain types for Kizen.
+ * Core API types are generated directly from api/openapi-spec/openapi.yaml
+ * via `bun run types:generate` (see ./api/schema.d.ts).
  */
 
-export interface Workspace {
-	id: string;
-	owner_id: string;
-	name: string;
-	default_hourly_rate: number;
-	description?: string | null;
-	category?: string;
-	created_at: string;
-	updated_at: string;
-}
+import type { components } from "#/lib/api/schema";
 
-export interface CreateWorkspaceRequest {
-	name: string;
-	default_hourly_rate: number;
-	description?: string | null;
-}
+export type UUID = components["schemas"]["UUID"];
+export type ProblemDetails = components["schemas"]["ProblemDetails"];
+
+export type Workspace = components["schemas"]["Workspace"];
+export type CreateWorkspaceRequest = components["schemas"]["CreateWorkspace"];
+
+export type Project = components["schemas"]["Project"];
+export type CreateProjectRequest = components["schemas"]["CreateProject"];
+
+export type ApiTaskStatus = components["schemas"]["TaskStatus"];
+export type ApiTask = components["schemas"]["Task"];
+export type CreateApiTaskRequest = components["schemas"]["CreateTask"];
+export type SetTaskStatusRequest = components["schemas"]["SetTaskStatus"];
+
+// ---------------------------------------------------------------------------
+// Legacy UI-only types for routes/endpoints not yet present in OpenAPI
+// (kept isolated so unmounted Kanban / Tracking views continue type-checking).
+// ---------------------------------------------------------------------------
 
 export interface UpdateWorkspaceRequest {
 	name?: string;
 	default_hourly_rate?: number;
 	description?: string | null;
-}
-
-export interface Project {
-	id: string;
-	workspace_id: string;
-	name: string;
-	ticket_id_prefix: string;
-	settings: Record<string, unknown>;
-	default_hourly_rate: number;
-	description?: string | null;
-	category?: string;
-	created_at: string;
-	updated_at: string;
-}
-
-export interface CreateProjectRequest {
-	name: string;
-	ticket_id_prefix?: string;
-	default_hourly_rate?: number;
-	description?: string | null;
-	settings?: Record<string, unknown>;
-}
-
-export interface UpdateProjectRequest {
-	name?: string;
-	ticket_id_prefix?: string;
-	default_hourly_rate?: number;
-	description?: string | null;
-	settings?: Record<string, unknown>;
 }
 
 export type TaskStatus = "backlog" | "progress" | "paused" | "review" | "done";
@@ -65,7 +41,6 @@ export type TaskPriority =
 	| "Lowest";
 export type TaskType = "feature" | "bug" | "task";
 
-// Alias Ticket to Task for backwards compatibility with existing UI components
 export interface Task {
 	id: string;
 	project_id: string;
@@ -81,6 +56,7 @@ export interface Task {
 	created_at: string;
 	updated_at: string;
 }
+
 export type Ticket = Task;
 export type TicketStatus = TaskStatus;
 export type TicketPriority = TaskPriority;

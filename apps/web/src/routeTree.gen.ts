@@ -15,6 +15,7 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedWsIndexRouteImport } from './routes/_authenticated/ws/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 import { Route as AuthenticatedWsWorkspaceIdIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/index'
 import { Route as AuthenticatedWsWorkspaceIdTrackIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/track/index'
 import { Route as AuthenticatedWsWorkspaceIdPProjectIdIndexRouteImport } from './routes/_authenticated/ws/$workspaceId/p/$projectId/index'
@@ -48,6 +49,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
+  id: '/api/v1/$',
+  path: '/api/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedWsWorkspaceIdIndexRoute =
   AuthenticatedWsWorkspaceIdIndexRouteImport.update({
     id: '/ws/$workspaceId/',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
   '/ws/': typeof AuthenticatedWsIndexRoute
   '/ws/$workspaceId/': typeof AuthenticatedWsWorkspaceIdIndexRoute
   '/ws/$workspaceId/track/': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/': typeof AuthenticatedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
   '/ws': typeof AuthenticatedWsIndexRoute
   '/ws/$workspaceId': typeof AuthenticatedWsWorkspaceIdIndexRoute
   '/ws/$workspaceId/track': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
   '/_authenticated/ws/': typeof AuthenticatedWsIndexRoute
   '/_authenticated/ws/$workspaceId/': typeof AuthenticatedWsWorkspaceIdIndexRoute
   '/_authenticated/ws/$workspaceId/track/': typeof AuthenticatedWsWorkspaceIdTrackIndexRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/api/auth/$'
+    | '/api/v1/$'
     | '/ws/'
     | '/ws/$workspaceId/'
     | '/ws/$workspaceId/track/'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/'
     | '/api/auth/$'
+    | '/api/v1/$'
     | '/ws'
     | '/ws/$workspaceId'
     | '/ws/$workspaceId/track'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/_authenticated/'
     | '/api/auth/$'
+    | '/api/v1/$'
     | '/_authenticated/ws/'
     | '/_authenticated/ws/$workspaceId/'
     | '/_authenticated/ws/$workspaceId/track/'
@@ -138,6 +150,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1SplatRoute: typeof ApiV1SplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -182,6 +195,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$': {
+      id: '/api/v1/$'
+      path: '/api/v1/$'
+      fullPath: '/api/v1/$'
+      preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/ws/$workspaceId/': {
@@ -235,6 +255,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1SplatRoute: ApiV1SplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

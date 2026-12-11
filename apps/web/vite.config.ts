@@ -20,11 +20,6 @@ export default defineConfig(({ mode }) => {
 		define: {
 			"import.meta.env.KIZEN_API_PATH": JSON.stringify(apiPath),
 		},
-		server: {
-			proxy: {
-				[apiPath]: env.API_INTERNAL_URL || "http://127.0.0.1:8080",
-			},
-		},
 		resolve: { tsconfigPaths: true },
 		plugins: [devtools(), tailwindcss(), tanstackStart(), viteReact()],
 	};

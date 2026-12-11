@@ -7,16 +7,12 @@ interface CreateProjectModalProps {
 	isOpen: boolean;
 	onClose: () => void;
 	workspaceId: string;
-	defaultRate?: number;
 }
-
-const WHITESPACE_SPLIT_RE = /\s+/;
 
 export function CreateProjectModal({
 	isOpen,
 	onClose,
 	workspaceId,
-	defaultRate = 85,
 }: CreateProjectModalProps) {
 	const navigate = useNavigate();
 	const createProjectMutation = useCreateProjectMutation(workspaceId);
@@ -24,38 +20,16 @@ export function CreateProjectModal({
 	const nameInputRef = useRef<HTMLInputElement>(null);
 
 	const [name, setName] = useState("");
-	const [prefix, setPrefix] = useState("");
 	const [description, setDescription] = useState("");
-	const [rate, setRate] = useState(String(defaultRate));
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (isOpen) {
 			setName("");
-			setPrefix("");
 			setDescription("");
-			setRate(String(defaultRate));
 			setError(null);
 		}
-	}, [isOpen, defaultRate]);
-
-	const handleNameChange = (val: string) => {
-		setName(val);
-		if (!prefix || prefix.length < 5) {
-			const words = val.trim().split(WHITESPACE_SPLIT_RE);
-			const suggested =
-				words.length > 1
-					? words
-							.map((w) => w[0])
-							.join("")
-							.toUpperCase()
-							.slice(0, 4)
-					: val.slice(0, 4).toUpperCase();
-			if (suggested) {
-				setPrefix(suggested);
-			}
-		}
-	};
+	}, [isOpen]);
 
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
@@ -65,16 +39,12 @@ export function CreateProjectModal({
 			return;
 		}
 
-		const parsedRate = Number.parseInt(rate, 10);
-		const hourlyRate = Number.isNaN(parsedRate) ? defaultRate : parsedRate;
-
 		setError(null);
 		try {
+			const trimmedDescription = description.trim();
 			const newProj = await createProjectMutation.mutateAsync({
 				name: trimmedName,
-				ticket_id_prefix: prefix.trim().toUpperCase() || undefined,
-				description: description.trim() || null,
-				default_hourly_rate: hourlyRate,
+				description: trimmedDescription || null,
 			});
 			onClose();
 			navigate({
@@ -105,10 +75,10 @@ export function CreateProjectModal({
 						id={titleId}
 						className="text-lg leading-[1.25] font-semibold text-[var(--color-text-heading)] tracking-[-0.015em] [text-wrap:balance]"
 					>
-						Create Project
+						New project
 					</h1>
 					<p className="text-xs leading-[1.5] text-[var(--color-text-muted)] mt-1 [text-wrap:pretty]">
-						Add a project to organize tickets and deliverables.
+						Create a project inside this workspace.
 					</p>
 				</div>
 				<button
@@ -138,7 +108,7 @@ export function CreateProjectModal({
 						htmlFor="proj-name"
 						className="text-xs font-medium text-[var(--color-text-secondary)]"
 					>
-						Project Name *
+						Project name *
 					</label>
 					<input
 						ref={nameInputRef}
@@ -147,48 +117,9 @@ export function CreateProjectModal({
 						required
 						placeholder="e.g. Core Web App"
 						value={name}
-						onChange={(e) => handleNameChange(e.target.value)}
+						onChange={(e) => setName(e.target.value)}
 						className="w-full bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] text-base sm:text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-2 rounded-lg outline-none focus:border-[var(--color-border-focus)] transition-colors"
 					/>
-				</div>
-
-				<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-					<div className="flex flex-col gap-1.5 min-w-0">
-						<label
-							htmlFor="proj-prefix"
-							className="text-xs font-medium text-[var(--color-text-secondary)]"
-						>
-							Ticket Prefix
-						</label>
-						<input
-							id="proj-prefix"
-							type="text"
-							maxLength={6}
-							placeholder="e.g. CORE"
-							value={prefix}
-							onChange={(e) => setPrefix(e.target.value.toUpperCase())}
-							className="w-full bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] text-base sm:text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-2 rounded-lg outline-none focus:border-[var(--color-border-focus)] transition-colors font-mono uppercase"
-						/>
-					</div>
-
-					<div className="flex flex-col gap-1.5 min-w-0">
-						<label
-							htmlFor="proj-rate"
-							className="text-xs font-medium text-[var(--color-text-secondary)]"
-						>
-							Rate ($/hr)
-						</label>
-						<input
-							id="proj-rate"
-							type="number"
-							min="0"
-							step="1"
-							placeholder={String(defaultRate)}
-							value={rate}
-							onChange={(e) => setRate(e.target.value)}
-							className="w-full bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] text-base sm:text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-2 rounded-lg outline-none focus:border-[var(--color-border-focus)] transition-colors font-mono tabular-nums"
-						/>
-					</div>
 				</div>
 
 				<div className="flex flex-col gap-1.5">
@@ -200,8 +131,8 @@ export function CreateProjectModal({
 					</label>
 					<textarea
 						id="proj-desc"
-						rows={2}
-						placeholder="Project scope, objectives, or milestones…"
+						rows={3}
+						placeholder="Project scope, objectives, or notes…"
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
 						className="w-full bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] text-base sm:text-sm text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-3 py-2 rounded-lg outline-none resize-none focus:border-[var(--color-border-focus)] transition-colors"
@@ -222,7 +153,7 @@ export function CreateProjectModal({
 						disabled={createProjectMutation.isPending}
 						className="h-8 px-4 text-xs font-medium rounded-md bg-[var(--color-cta-bg)] text-[var(--color-cta-text)] hover:bg-[var(--color-cta-bg-hover)] transition-colors motion-safe:active:scale-[0.99] motion-safe:transition-[colors,transform] cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
 					>
-						{createProjectMutation.isPending ? "Creating…" : "Create Project"}
+						{createProjectMutation.isPending ? "Creating…" : "Create project"}
 					</button>
 				</div>
 			</form>

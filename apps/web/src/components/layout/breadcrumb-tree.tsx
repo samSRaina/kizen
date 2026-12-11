@@ -73,14 +73,14 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 				{/* Root: {Home symbol} */}
 				<Link
 					to="/"
-					title="Home"
-					aria-label="Home"
+					title="Workspaces"
+					aria-label="Home — All workspaces"
 					className="shrink-0 flex items-center text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] transition-colors p-1 rounded-[6px] hover:bg-[var(--color-bg-hover-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 				>
 					<Home className="w-3.5 h-3.5 shrink-0" />
 				</Link>
 
-				{/* Render / {workspace toggle} ONLY when on a workspace route */}
+				{/* Render / {workspace toggle} ONLY when a workspace is selected */}
 				{currentWorkspace !== null ? (
 					<>
 						<span

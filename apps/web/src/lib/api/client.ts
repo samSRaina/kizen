@@ -1,3 +1,5 @@
+import type { ProblemDetails } from "#/lib/types";
+
 export const projectApiAvailable = true;
 export const trackingApiAvailable = false;
 
@@ -8,6 +10,36 @@ export class ApiError extends Error {
 	) {
 		super(message);
 	}
+}
+
+async function readErrorMessage(response: Response): Promise<string> {
+	if (response.status === 401) {
+		return "Your session has expired. Sign in again.";
+	}
+
+	const rawText = (await response.text()).trim();
+	const contentType = response.headers.get("content-type") ?? "";
+	if (
+		rawText &&
+		(contentType.includes("application/problem+json") ||
+			contentType.includes("application/json"))
+	) {
+		try {
+			const parsed = JSON.parse(rawText) as Partial<ProblemDetails>;
+			if (typeof parsed.detail === "string" && parsed.detail.trim()) {
+				return parsed.detail.trim();
+			}
+			if (typeof parsed.title === "string" && parsed.title.trim()) {
+				return parsed.title.trim();
+			}
+		} catch {
+			// Fall through to status/text fallbacks.
+		}
+	}
+
+	if (response.status === 404) return "Requested resource was not found.";
+	if (response.status >= 500) return "Service unavailable. Please try again.";
+	return rawText || "Request failed.";
 }
 
 export async function apiFetch<T>(
@@ -23,15 +55,7 @@ export async function apiFetch<T>(
 		redirect: "error",
 	});
 	if (!response.ok) {
-		const message =
-			response.status === 401
-				? "Your session has expired. Sign in again."
-				: response.status === 404
-					? "Workspace not found."
-					: response.status >= 500
-						? "Workspace service unavailable. Try again."
-						: (await response.text()).trim() || "Workspace request failed.";
-		throw new ApiError(response.status, message);
+		throw new ApiError(response.status, await readErrorMessage(response));
 	}
 	if (response.status === 204) return undefined as T;
 	return response.json() as Promise<T>;
