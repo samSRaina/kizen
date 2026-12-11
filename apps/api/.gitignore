@@ -8,8 +8,9 @@
 *.so
 *.dylib
 
+# manual ignore via dev!!
 /cmd/api/tmp
-
+/tmp
 # Test binary, built with `go test -c`
 *.test
 

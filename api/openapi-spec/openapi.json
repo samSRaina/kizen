@@ -350,6 +350,43 @@
         }
       }
     },
+    "/ws/{workspaceID}/p/{projectID}/archive": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceID"
+        },
+        {
+          "$ref": "#/components/parameters/ProjectID"
+        }
+      ],
+      "post": {
+        "operationId": "archiveProject",
+        "summary": "Archive a project",
+        "tags": [
+          "Projects"
+        ],
+        "responses": {
+          "204": {
+            "description": "Project archived"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      }
+    },
     "/ws/{workspaceID}/p/{projectID}/tasks": {
       "parameters": [
         {
@@ -886,6 +923,10 @@
           "name": {
             "type": "string",
             "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -896,6 +937,7 @@
           "id",
           "workspace_id",
           "name",
+          "description",
           "created_at"
         ],
         "properties": {
@@ -908,6 +950,10 @@
           "name": {
             "type": "string",
             "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
           },
           "created_at": {
             "type": "string",

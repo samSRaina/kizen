@@ -86,3 +86,26 @@ item:
         $ref: ../components/responses/problems.yaml#/Problem500
       "502":
         $ref: ../components/responses/problems.yaml#/Problem502
+
+archive:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+  post:
+    operationId: archiveProject
+    summary: Archive a project
+    tags:
+      - Projects
+    responses:
+      "204":
+        description: Project archived
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502

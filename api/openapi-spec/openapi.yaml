@@ -29,6 +29,8 @@ paths:
     $ref: ./paths/projects.yaml#/collection
   /ws/{workspaceID}/p/{projectID}:
     $ref: ./paths/projects.yaml#/item
+  /ws/{workspaceID}/p/{projectID}/archive:
+    $ref: ./paths/projects.yaml#/archive
   /ws/{workspaceID}/p/{projectID}/tasks:
     $ref: ./paths/tasks.yaml#/collection
   /ws/{workspaceID}/p/{projectID}/tasks/{taskID}:

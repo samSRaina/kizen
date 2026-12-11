@@ -5,4 +5,5 @@ generate:
   chi-server: true
   strict-server: true
 output-options:
-  include-tags: [Health, Workspaces]
+  include-tags: [Health, Workspaces, Projects]
+  exclude-operation-ids: [getProject]

@@ -14,7 +14,9 @@ type Project struct {
 	ID          pgtype.UUID
 	WorkspaceID pgtype.UUID
 	Name        string
+	Description *string
 	CreatedAt   time.Time
+	ArchivedAt  pgtype.Timestamptz
 }
 
 type Task struct {
