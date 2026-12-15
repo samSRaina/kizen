@@ -1,41 +1,115 @@
 import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus, Tag, Trash2 } from "lucide-react";
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
+import { useBoardQuery } from "#/lib/api/board";
+import { useLabelsQuery } from "#/lib/api/labels";
 import { queryKeys } from "#/lib/api/query-keys";
 import {
-	useCreateTaskMutation,
-	useReorderTaskMutation,
+	sortTasksByPosition,
+	useMoveTaskMutation,
 	useTasksQuery,
-	useUpdateTaskMutation,
+	useUpdateTaskDetailsMutation,
 } from "#/lib/api/tasks";
-import type { Project, Task, TaskStatus, TaskType } from "#/lib/types";
+import type {
+	Project,
+	ProjectLabel,
+	Task,
+	TaskPriority,
+	TaskStatus,
+} from "#/lib/types";
+import { ActiveStintBar } from "./active-stint-bar";
 import { KanbanColumn } from "./kanban-column";
+import { TASK_STATUSES } from "./task-icons";
+
+const CreateTaskModal = lazy(() => import("./create-task-modal"));
+const TaskDetailModal = lazy(() => import("./task-detail-modal"));
+const LabelsModal = lazy(() => import("./labels-modal"));
+const TrashModal = lazy(() => import("./trash-modal"));
 
 interface KanbanBoardProps {
 	project: Project;
 }
 
-const COLUMNS: { id: TaskStatus; title: string }[] = [
-	{ id: "backlog", title: "Backlog" },
-	{ id: "progress", title: "In Progress" },
-	{ id: "paused", title: "Paused" },
-	{ id: "review", title: "In Review" },
-	{ id: "done", title: "Done" },
+const PRIORITY_OPTIONS: readonly {
+	value: TaskPriority | "all";
+	label: string;
+}[] = [
+	{ value: "all", label: "All priorities" },
+	{ value: "critical", label: "Critical" },
+	{ value: "high", label: "High" },
+	{ value: "medium", label: "Medium" },
+	{ value: "low", label: "Low" },
 ];
 
-const TASK_TYPE_FILTERS = ["all", "feature", "bug", "task"] as const;
-
 const BOARD_SKELETON = (
-	<div className="w-full flex items-start gap-3.5 overflow-x-auto pb-4 motion-safe:animate-pulse">
-		{COLUMNS.map((col) => (
+	<div className="w-full flex items-start gap-3 overflow-x-auto pb-4 motion-safe:animate-pulse">
+		{TASK_STATUSES.map((col) => (
 			<div
 				key={col.id}
-				className="w-[280px] h-[320px] bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] rounded-lg p-3 shrink-0"
+				className="w-[276px] min-h-[420px] bg-[var(--color-bg-sunken)] rounded-xl p-2 shrink-0"
 			/>
 		))}
 	</div>
 );
+
+function buildOptimisticMovedTasks(
+	allTasks: Task[],
+	draggedTask: Task,
+	targetStatus: TaskStatus,
+	insertIndex: number,
+): Task[] {
+	const destColumnTasks = sortTasksByPosition(
+		allTasks.filter(
+			(t) => t.status === targetStatus && t.id !== draggedTask.id,
+		),
+	);
+	const prevNeighbor = destColumnTasks[insertIndex - 1];
+	const nextNeighbor = destColumnTasks[insertIndex];
+
+	let temporaryPosition: number;
+	if (prevNeighbor && nextNeighbor) {
+		temporaryPosition = Math.floor(
+			(prevNeighbor.position + nextNeighbor.position) / 2,
+		);
+	} else if (prevNeighbor) {
+		temporaryPosition = prevNeighbor.position + 1024;
+	} else if (nextNeighbor) {
+		temporaryPosition = nextNeighbor.position - 1024;
+	} else {
+		temporaryPosition = 1024;
+	}
+
+	const movingIntoProgress =
+		targetStatus === "inprogress" && draggedTask.status !== "inprogress";
+
+	return sortTasksByPosition(
+		allTasks.map((t) => {
+			if (t.id === draggedTask.id) {
+				return {
+					...t,
+					status: targetStatus,
+					position: temporaryPosition,
+				};
+			}
+			if (movingIntoProgress && t.status === "inprogress") {
+				return {
+					...t,
+					status: "todo",
+				};
+			}
+			return t;
+		}),
+	);
+}
 
 export function KanbanBoard({ project }: KanbanBoardProps) {
 	const queryClient = useQueryClient();
@@ -48,26 +122,78 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 		refetch,
 		isFetching,
 	} = useTasksQuery(project.workspace_id, project.id);
+	const { data: labels = [] } = useLabelsQuery(
+		project.workspace_id,
+		project.id,
+	);
+	const { data: board } = useBoardQuery();
 
-	const { mutate: createTask } = useCreateTaskMutation(
+	const { mutateAsync: updateTaskDetailsAsync } = useUpdateTaskDetailsMutation(
 		project.workspace_id,
 		project.id,
 	);
-	const { mutate: updateTask } = useUpdateTaskMutation(
-		project.workspace_id,
-		project.id,
-	);
-	const { mutate: reorderTask } = useReorderTaskMutation(
+	const { mutateAsync: moveTaskAsync } = useMoveTaskMutation(
 		project.workspace_id,
 		project.id,
 	);
 
 	const [searchQuery, setSearchQuery] = useState("");
-	const [typeFilter, setTypeFilter] = useState<TaskType | "all">("all");
+	const [priorityFilter, setPriorityFilter] = useState<TaskPriority | "all">(
+		"all",
+	);
+	const [labelFilter, setLabelFilter] = useState<string>("all");
+	const [actionError, setActionError] = useState<string | null>(null);
 
-	// Pragmatic Drag and Drop monitor across all cards and columns
+	const [createDefaultStatus, setCreateDefaultStatus] =
+		useState<TaskStatus | null>(null);
+	const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+	const [isLabelsOpen, setIsLabelsOpen] = useState(false);
+	const [isTrashOpen, setIsTrashOpen] = useState(false);
+
+	const tasksById = useMemo(
+		() => new Map<string, Task>(tasks.map((t) => [t.id, t])),
+		[tasks],
+	);
+	const labelsById = useMemo(
+		() => new Map<string, ProjectLabel>(labels.map((l) => [l.id, l])),
+		[labels],
+	);
+
+	const editingTask = editingTaskId
+		? (tasksById.get(editingTaskId) ?? null)
+		: null;
+
+	const runMove = useCallback(
+		async (
+			draggedTask: Task,
+			targetStatus: TaskStatus,
+			beforeTaskId?: string,
+			optimisticTasks?: Task[],
+		) => {
+			setActionError(null);
+			try {
+				await moveTaskAsync({
+					taskId: draggedTask.id,
+					status: targetStatus,
+					beforeTaskId,
+					operationId: crypto.randomUUID(),
+					optimisticTasks,
+				});
+			} catch (err) {
+				setActionError(
+					err instanceof Error ? err.message : "Failed to move task.",
+				);
+			}
+		},
+		[moveTaskAsync],
+	);
+
 	useEffect(() => {
-		const listQueryKey = queryKeys.tasks.list(project.workspace_id, project.id);
+		const activeListKey = queryKeys.tasks.list(
+			project.workspace_id,
+			project.id,
+			false,
+		);
 
 		return monitorForElements({
 			onDrop({ source, location }) {
@@ -75,136 +201,162 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 				if (!destination) return;
 
 				const sourceData = source.data;
-				if (sourceData.type !== "ticket") return;
+				if (sourceData.type !== "task") return;
 
-				const draggedTask = sourceData.ticket as Task;
+				const draggedTask = sourceData.task as Task;
 				const destinationData = destination.data;
+				const currentTasks =
+					queryClient.getQueryData<Task[]>(activeListKey) ?? [];
 
-				// Case 1: Dropped onto another ticket card
-				if (destinationData.type === "ticket") {
-					const targetTask = destinationData.ticket as Task;
-					const targetColumnId = destinationData.columnId as TaskStatus;
+				if (destinationData.type === "task") {
+					const targetTask = destinationData.task as Task;
+					const targetStatus = destinationData.columnId as TaskStatus;
 					const closestEdge = extractClosestEdge(destinationData);
 
 					if (draggedTask.id === targetTask.id) return;
 
-					queryClient.setQueryData<Task[]>(listQueryKey, (prev = []) => {
-						const filtered = prev.filter((t) => t.id !== draggedTask.id);
-						const updatedTask: Task = {
-							...draggedTask,
-							status: targetColumnId,
-							updated_at: new Date().toISOString(),
-						};
+					const destWithoutDragged = sortTasksByPosition(
+						currentTasks.filter(
+							(t) => t.status === targetStatus && t.id !== draggedTask.id,
+						),
+					);
+					const targetIndex = destWithoutDragged.findIndex(
+						(t) => t.id === targetTask.id,
+					);
+					if (targetIndex === -1) return;
 
-						const targetIndex = filtered.findIndex(
-							(t) => t.id === targetTask.id,
+					const insertIndex =
+						closestEdge === "bottom" ? targetIndex + 1 : targetIndex;
+
+					if (draggedTask.status === targetStatus) {
+						const originalCol = sortTasksByPosition(
+							currentTasks.filter((t) => t.status === targetStatus),
 						);
-						if (targetIndex === -1) {
-							return [...filtered, updatedTask];
-						}
-
-						const insertIndex =
-							closestEdge === "bottom" ? targetIndex + 1 : targetIndex;
-
-						const next = [...filtered];
-						next.splice(insertIndex, 0, updatedTask);
-						return next;
-					});
-
-					const targetPosition = targetTask.position || 1000;
-					const newPosition =
-						closestEdge === "bottom"
-							? targetPosition + 10
-							: targetPosition - 10;
-
-					if (draggedTask.status !== targetColumnId) {
-						updateTask({
-							identifier: draggedTask.identifier,
-							data: { status: targetColumnId },
-						});
+						const originalIndex = originalCol.findIndex(
+							(t) => t.id === draggedTask.id,
+						);
+						if (originalIndex === insertIndex) return;
 					}
 
-					reorderTask({
-						taskId: draggedTask.id,
-						data: { position: newPosition },
-					});
+					const beforeTaskId = destWithoutDragged[insertIndex]?.id;
+					const optimisticTasks = buildOptimisticMovedTasks(
+						currentTasks,
+						draggedTask,
+						targetStatus,
+						insertIndex,
+					);
+
+					void runMove(
+						draggedTask,
+						targetStatus,
+						beforeTaskId,
+						optimisticTasks,
+					);
 					return;
 				}
 
-				// Case 2: Dropped onto an empty column or column area
 				if (destinationData.type === "column") {
-					const targetColumnId = destinationData.columnId as TaskStatus;
+					const targetStatus = destinationData.columnId as TaskStatus;
+					const destWithoutDragged = sortTasksByPosition(
+						currentTasks.filter(
+							(t) => t.status === targetStatus && t.id !== draggedTask.id,
+						),
+					);
 
-					queryClient.setQueryData<Task[]>(listQueryKey, (prev = []) => {
-						const filtered = prev.filter((t) => t.id !== draggedTask.id);
-						const updatedTask: Task = {
-							...draggedTask,
-							status: targetColumnId,
-							updated_at: new Date().toISOString(),
-						};
-						return [...filtered, updatedTask];
-					});
-
-					if (draggedTask.status !== targetColumnId) {
-						updateTask({
-							identifier: draggedTask.identifier,
-							data: { status: targetColumnId },
-						});
+					if (draggedTask.status === targetStatus) {
+						const originalCol = sortTasksByPosition(
+							currentTasks.filter((t) => t.status === targetStatus),
+						);
+						if (originalCol[originalCol.length - 1]?.id === draggedTask.id) {
+							return;
+						}
 					}
+
+					const optimisticTasks = buildOptimisticMovedTasks(
+						currentTasks,
+						draggedTask,
+						targetStatus,
+						destWithoutDragged.length,
+					);
+
+					void runMove(draggedTask, targetStatus, undefined, optimisticTasks);
 				}
 			},
 		});
-	}, [queryClient, project.workspace_id, project.id, updateTask, reorderTask]);
+	}, [queryClient, project.workspace_id, project.id, runMove]);
 
-	const handleAddTicket = useCallback(
-		(title: string, status: TaskStatus) => {
-			createTask({
-				title,
-				type: "task",
-				status,
-				priority: "Medium",
-				description: "",
-			});
+	const handleMoveStatus = useCallback(
+		(task: Task, targetStatus: TaskStatus) => {
+			const activeListKey = queryKeys.tasks.list(
+				project.workspace_id,
+				project.id,
+				false,
+			);
+			const currentTasks =
+				queryClient.getQueryData<Task[]>(activeListKey) ?? [];
+			const destWithoutTask = currentTasks.filter(
+				(t) => t.status === targetStatus && t.id !== task.id,
+			);
+			const optimisticTasks = buildOptimisticMovedTasks(
+				currentTasks,
+				task,
+				targetStatus,
+				destWithoutTask.length,
+			);
+			void runMove(task, targetStatus, undefined, optimisticTasks);
 		},
-		[createTask],
+		[queryClient, project.workspace_id, project.id, runMove],
 	);
 
-	const handleUpdateTicket = useCallback(
-		(updatedTask: Task) => {
-			updateTask({
-				identifier: updatedTask.identifier,
-				data: {
-					title: updatedTask.title,
-					description: updatedTask.description,
-					priority: updatedTask.priority,
-					status: updatedTask.status,
-				},
-			});
+	const handleUpdatePriority = useCallback(
+		async (task: Task, priority: TaskPriority | null) => {
+			setActionError(null);
+			try {
+				await updateTaskDetailsAsync({
+					taskId: task.id,
+					data: { priority },
+				});
+			} catch (err) {
+				setActionError(
+					err instanceof Error ? err.message : "Failed to update priority.",
+				);
+			}
 		},
-		[updateTask],
+		[updateTaskDetailsAsync],
 	);
+
+	const handleOpenDetails = useCallback((task: Task) => {
+		setEditingTaskId(task.id);
+	}, []);
+
+	const handleRequestCreateTask = useCallback((status: TaskStatus) => {
+		setCreateDefaultStatus(status);
+	}, []);
 
 	const { tasksByColumn, filteredCount } = useMemo(() => {
 		const grouped: Record<TaskStatus, Task[]> = {
 			backlog: [],
-			progress: [],
-			paused: [],
-			review: [],
+			todo: [],
+			inprogress: [],
 			done: [],
+			canceled: [],
 		};
 		const normalizedSearch = searchQuery.trim().toLowerCase();
 		let count = 0;
 
 		for (const t of tasks) {
-			if (typeFilter !== "all" && t.type !== typeFilter) {
+			if (priorityFilter !== "all" && t.priority !== priorityFilter) {
+				continue;
+			}
+			if (labelFilter !== "all" && !t.label_ids.includes(labelFilter)) {
 				continue;
 			}
 			if (normalizedSearch) {
 				const matchesTitle = t.title.toLowerCase().includes(normalizedSearch);
-				const matchesId = t.identifier.toLowerCase().includes(normalizedSearch);
-				const matchesCategory =
-					t.category?.toLowerCase().includes(normalizedSearch) ?? false;
-				if (!matchesTitle && !matchesId && !matchesCategory) {
+				const matchesDesc = t.description
+					.toLowerCase()
+					.includes(normalizedSearch);
+				if (!matchesTitle && !matchesDesc) {
 					continue;
 				}
 			}
@@ -213,7 +365,7 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 		}
 
 		return { tasksByColumn: grouped, filteredCount: count };
-	}, [tasks, searchQuery, typeFilter]);
+	}, [tasks, searchQuery, priorityFilter, labelFilter]);
 
 	if (isLoading) {
 		return BOARD_SKELETON;
@@ -238,66 +390,197 @@ export function KanbanBoard({ project }: KanbanBoardProps) {
 
 	return (
 		<div className="w-full flex flex-col gap-4">
-			{/* Top Bar: Search board + Filter buttons */}
-			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-				<div className="flex items-center gap-2.5 flex-wrap">
-					{/* Search input */}
+			{/* Active Stint Status Bar */}
+			<ActiveStintBar tasksById={tasksById} />
+
+			{/* Action / Conflict Alert */}
+			{actionError ? (
+				<div
+					role="alert"
+					aria-live="polite"
+					className="px-3 py-2 rounded-lg bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] text-[var(--color-danger-text)] text-xs flex items-center justify-between gap-2"
+				>
+					<span className="min-w-0 truncate">{actionError}</span>
+					<button
+						type="button"
+						onClick={() => setActionError(null)}
+						className="text-[0.6875rem] underline underline-offset-2 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
+					>
+						Dismiss
+					</button>
+				</div>
+			) : null}
+
+			{/* Top Controls Bar */}
+			<div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+				<div className="flex items-center gap-2 flex-wrap">
 					<input
 						type="text"
-						aria-label="Search board"
+						name="taskSearch"
+						autoComplete="off"
+						aria-label="Search tasks"
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
-						placeholder="Search board…"
-						className="h-8 px-3 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)] focus:bg-[var(--color-bg-elevated)] focus:border-[var(--color-border-focus)] text-base sm:text-xs text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] outline-none transition-colors w-full sm:w-56"
+						placeholder="Search tasks…"
+						className="h-8 px-3 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)] focus-visible:bg-[var(--color-bg-elevated)] focus-visible:border-[var(--color-border-focus)] text-base sm:text-xs text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] outline-none transition-[background-color,border-color] w-full sm:w-52"
 					/>
 
-					{/* Quick Type Filter pills */}
-					<fieldset className="flex items-center gap-1 bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] p-0.5 rounded-md m-0">
-						<legend className="sr-only">Filter by task type</legend>
-						{TASK_TYPE_FILTERS.map((type) => (
-							<button
-								key={type}
-								type="button"
-								aria-pressed={typeFilter === type}
-								onClick={() => setTypeFilter(type)}
-								className={`h-7 px-2.5 rounded-[5px] text-xs font-medium capitalize transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)] ${
-									typeFilter === type
-										? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)]"
-										: "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover-tint)]"
-								}`}
+					<select
+						name="priorityFilter"
+						aria-label="Filter by priority"
+						value={priorityFilter}
+						onChange={(e) =>
+							setPriorityFilter(e.target.value as TaskPriority | "all")
+						}
+						className="h-8 px-2.5 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)] text-base sm:text-xs text-[var(--color-text-body)] outline-none focus-visible:border-[var(--color-border-focus)] cursor-pointer"
+					>
+						{PRIORITY_OPTIONS.map((opt) => (
+							<option
+								key={opt.value}
+								value={opt.value}
+								className="bg-[var(--color-bg-elevated)] text-[var(--color-text-body)]"
 							>
-								{type === "all" ? "All types" : type}
-							</button>
+								{opt.label}
+							</option>
 						))}
-					</fieldset>
+					</select>
+
+					<select
+						name="labelFilter"
+						aria-label="Filter by label"
+						value={labelFilter}
+						onChange={(e) => setLabelFilter(e.target.value)}
+						className="h-8 px-2.5 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)] text-base sm:text-xs text-[var(--color-text-body)] outline-none focus-visible:border-[var(--color-border-focus)] cursor-pointer"
+					>
+						<option
+							value="all"
+							className="bg-[var(--color-bg-elevated)] text-[var(--color-text-body)]"
+						>
+							All labels
+						</option>
+						{labels.map((l) => (
+							<option
+								key={l.id}
+								value={l.id}
+								className="bg-[var(--color-bg-elevated)] text-[var(--color-text-body)]"
+							>
+								{l.name}
+							</option>
+						))}
+					</select>
 				</div>
 
-				<div className="flex items-center gap-2 self-start sm:self-auto text-xs font-mono tabular-nums text-[var(--color-text-muted)]">
-					{isFetching && !isLoading ? (
-						<span
-							aria-hidden="true"
-							className="w-1.5 h-1.5 rounded-full bg-[var(--color-text-muted)] motion-safe:animate-pulse"
-						/>
-					) : null}
-					<span className="px-2.5 py-1 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)]">
-						{filteredCount} {filteredCount === 1 ? "task" : "tasks"}
-					</span>
+				<div className="flex items-center gap-2 flex-wrap">
+					<button
+						type="button"
+						onClick={() => handleRequestCreateTask("todo")}
+						className="h-8 px-3 rounded-md bg-[var(--color-cta-bg)] text-[var(--color-cta-text)] hover:bg-[var(--color-cta-bg-hover)] text-xs font-medium flex items-center gap-1.5 transition-[background-color,transform] motion-safe:active:scale-[0.99] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+					>
+						<Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+						<span>New task</span>
+					</button>
+
+					<button
+						type="button"
+						onClick={() => setIsLabelsOpen(true)}
+						className="h-8 px-2.5 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-surface-hover)] text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)] flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
+					>
+						<Tag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+						<span>Labels</span>
+					</button>
+
+					<button
+						type="button"
+						onClick={() => setIsTrashOpen(true)}
+						className="h-8 px-2.5 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-surface-hover)] text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)] flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
+					>
+						<Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+						<span>Trash</span>
+					</button>
+
+					<div className="flex items-center gap-2 text-xs font-mono tabular-nums text-[var(--color-text-muted)]">
+						{isFetching && !isLoading ? (
+							<span
+								aria-hidden="true"
+								className="w-1.5 h-1.5 rounded-full bg-[var(--color-text-muted)] motion-safe:animate-pulse"
+							/>
+						) : null}
+						<span className="h-8 px-2.5 rounded-md bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] flex items-center">
+							{filteredCount} {filteredCount === 1 ? "task" : "tasks"}
+						</span>
+					</div>
 				</div>
 			</div>
 
 			{/* Kanban Columns */}
-			<div className="w-full overflow-x-auto pb-4 flex items-start gap-3.5">
-				{COLUMNS.map((col) => (
+			<div className="w-full overflow-x-auto overscroll-x-contain pb-4 flex items-start gap-3">
+				{TASK_STATUSES.map((col) => (
 					<KanbanColumn
 						key={col.id}
 						id={col.id}
-						title={col.title}
-						tickets={tasksByColumn[col.id]}
-						onAddTicket={handleAddTicket}
-						onUpdateTicket={handleUpdateTicket}
+						title={col.label}
+						tasks={tasksByColumn[col.id]}
+						labelsById={labelsById}
+						activeTaskId={board?.task_id ?? null}
+						onRequestCreateTask={handleRequestCreateTask}
+						onOpenDetails={handleOpenDetails}
+						onMoveStatus={handleMoveStatus}
+						onUpdatePriority={handleUpdatePriority}
 					/>
 				))}
 			</div>
+
+			{/* Lazy-loaded Modals */}
+			{createDefaultStatus !== null ? (
+				<Suspense fallback={null}>
+					<CreateTaskModal
+						isOpen={createDefaultStatus !== null}
+						onClose={() => setCreateDefaultStatus(null)}
+						workspaceId={project.workspace_id}
+						projectId={project.id}
+						projectName={project.name}
+						defaultStatus={createDefaultStatus}
+						labels={labels}
+					/>
+				</Suspense>
+			) : null}
+
+			{editingTask ? (
+				<Suspense fallback={null}>
+					<TaskDetailModal
+						task={editingTask}
+						workspaceId={project.workspace_id}
+						projectId={project.id}
+						labels={labels}
+						statuses={TASK_STATUSES}
+						onMoveStatus={handleMoveStatus}
+						onClose={() => setEditingTaskId(null)}
+					/>
+				</Suspense>
+			) : null}
+
+			{isLabelsOpen ? (
+				<Suspense fallback={null}>
+					<LabelsModal
+						isOpen={isLabelsOpen}
+						onClose={() => setIsLabelsOpen(false)}
+						workspaceId={project.workspace_id}
+						projectId={project.id}
+						labels={labels}
+					/>
+				</Suspense>
+			) : null}
+
+			{isTrashOpen ? (
+				<Suspense fallback={null}>
+					<TrashModal
+						isOpen={isTrashOpen}
+						onClose={() => setIsTrashOpen(false)}
+						workspaceId={project.workspace_id}
+						projectId={project.id}
+					/>
+				</Suspense>
+			) : null}
 		</div>
 	);
 }

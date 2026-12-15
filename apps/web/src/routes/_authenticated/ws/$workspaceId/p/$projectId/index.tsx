@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { KanbanBoard } from "#/components/kanban/kanban-board";
 import { WorkspaceUnavailable } from "#/components/shared/workspace-unavailable";
+import { useBoardQuery } from "#/lib/api/board";
 import { projectApiAvailable } from "#/lib/api/client";
+import { useLabelsQuery } from "#/lib/api/labels";
 import { useProjectQuery } from "#/lib/api/projects";
+import { useTasksQuery } from "#/lib/api/tasks";
 
 export const Route = createFileRoute(
 	"/_authenticated/ws/$workspaceId/p/$projectId/",
@@ -15,11 +18,11 @@ export const Route = createFileRoute(
 const PROJECT_SKELETON = (
 	<div className="h-full w-full p-6 flex flex-col gap-5 motion-safe:animate-pulse">
 		<div className="h-8 w-48 bg-white/[0.05] rounded-lg" />
-		<div className="flex gap-3.5 overflow-hidden">
+		<div className="flex gap-3 overflow-hidden">
 			{[1, 2, 3, 4, 5].map((n) => (
 				<div
 					key={n}
-					className="w-[280px] h-64 shrink-0 bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] rounded-lg"
+					className="w-[276px] min-h-[420px] shrink-0 bg-[var(--color-bg-sunken)] rounded-xl"
 				/>
 			))}
 		</div>
@@ -28,6 +31,11 @@ const PROJECT_SKELETON = (
 
 function ProjectKanbanPage() {
 	const { workspaceId, projectId } = Route.useParams();
+
+	// Prefetch tasks, labels, and board state in parallel with project lookup (async-parallel)
+	useTasksQuery(workspaceId, projectId);
+	useLabelsQuery(workspaceId, projectId);
+	useBoardQuery();
 
 	const {
 		data: project,

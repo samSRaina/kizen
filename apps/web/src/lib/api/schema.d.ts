@@ -170,8 +170,8 @@ export interface paths {
         delete: operations["deleteTask"];
         options?: never;
         head?: never;
-        /** Update a task status */
-        patch: operations["setTaskStatus"];
+        /** Edit task details */
+        patch: operations["updateTaskDetails"];
         trace?: never;
     };
     "/ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore": {
@@ -192,6 +192,124 @@ export interface paths {
         put?: never;
         /** Restore a soft-deleted task */
         post: operations["restoreTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ws/{workspaceID}/p/{projectID}/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        get: operations["listLabels"];
+        put?: never;
+        post: operations["createLabel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ws/{workspaceID}/p/{projectID}/labels/{labelID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                labelID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteLabel"];
+        options?: never;
+        head?: never;
+        patch: operations["renameLabel"];
+        trace?: never;
+    };
+    "/ws/{workspaceID}/p/{projectID}/tasks/{taskID}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                /** @description Task UUID */
+                taskID: components["parameters"]["TaskID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["moveTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/board/{stintID}/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["heartbeatStint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/board/{stintID}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["stopStint"];
         delete?: never;
         options?: never;
         head?: never;
@@ -259,12 +377,25 @@ export interface components {
             created_at: string;
         };
         /** @enum {string} */
-        TaskStatus: "backlog" | "inprogress" | "done";
+        TaskStatus: "backlog" | "todo" | "inprogress" | "canceled" | "done";
+        /** @description Creates a task in the selected status. Omitted status defaults to backlog. Creating an in-progress task atomically starts its stint and returns any previously active task for the owner to todo, ending that task’s stint. Omitted dates are unset and omitted labels are empty. */
         CreateTask: {
-            title: string;
-        };
-        SetTaskStatus: {
+            /** @default backlog */
             status: components["schemas"]["TaskStatus"];
+            title: string;
+            /** @default  */
+            description: string;
+            /** @description Null represents an unassigned priority. */
+            priority?: (string | components["schemas"]["TaskPriority"] | null) | null;
+            /** Format: date */
+            start_date?: string | null;
+            /**
+             * Format: date
+             * @description Must be on or after the start date when both are supplied.
+             */
+            target_date?: string | null;
+            /** @description IDs of existing labels in the same project. */
+            label_ids?: components["schemas"]["UUID"][];
         };
         Task: {
             id: components["schemas"]["UUID"];
@@ -275,6 +406,65 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             deleted_at: string | null;
+            description: string;
+            /** @description Null represents an unassigned priority. */
+            priority: (string | components["schemas"]["TaskPriority"] | null) | null;
+            /** Format: date */
+            start_date: string | null;
+            /**
+             * Format: date
+             * @description Must be on or after the start date when both are supplied.
+             */
+            target_date: string | null;
+            /** @description IDs of existing labels in the same project. */
+            label_ids: components["schemas"]["UUID"][];
+            /**
+             * Format: int64
+             * @description Server-managed ordering within the task status.
+             */
+            position: number;
+        };
+        /**
+         * @description Assigned task priority.
+         * @enum {string}
+         */
+        TaskPriority: "low" | "medium" | "high" | "critical";
+        /** @description Omitted fields stay unchanged. Clear dates or priority with null, labels with [], and description with an empty string. */
+        UpdateTaskDetails: {
+            title?: string;
+            description?: string;
+            /** @description Null represents an unassigned priority. */
+            priority?: (string | components["schemas"]["TaskPriority"] | null) | null;
+            /** Format: date */
+            start_date?: string | null;
+            /**
+             * Format: date
+             * @description Must be on or after the start date when both are supplied.
+             */
+            target_date?: string | null;
+            /** @description IDs of existing labels in the same project. */
+            label_ids?: components["schemas"]["UUID"][];
+        };
+        LabelName: {
+            name: string;
+        };
+        ProjectLabel: {
+            id: components["schemas"]["UUID"];
+            project_id: components["schemas"]["UUID"];
+            name: string;
+        };
+        MoveTask: {
+            status: components["schemas"]["TaskStatus"];
+            before_task_id?: components["schemas"]["UUID"];
+            operation_id: components["schemas"]["UUID"];
+            /** Format: int64 */
+            expected_revision: number;
+        };
+        BoardState: {
+            /** Format: int64 */
+            revision: number;
+            active_stint_id?: components["schemas"]["UUID"];
+            task_id?: components["schemas"]["UUID"];
         };
     };
     responses: {
@@ -590,7 +780,9 @@ export interface operations {
     };
     archiveProject: {
         parameters: {
-            query?: never;
+            query?: {
+                confirmed_stint_id?: components["schemas"]["UUID"];
+            };
             header?: never;
             path: {
                 /** @description Workspace UUID */
@@ -612,6 +804,15 @@ export interface operations {
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             500: components["responses"]["Problem500"];
             502: components["responses"]["Problem502"];
         };
@@ -680,6 +881,15 @@ export interface operations {
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             413: components["responses"]["Problem413"];
             415: components["responses"]["Problem415"];
             500: components["responses"]["Problem500"];
@@ -744,11 +954,20 @@ export interface operations {
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             500: components["responses"]["Problem500"];
             502: components["responses"]["Problem502"];
         };
     };
-    setTaskStatus: {
+    updateTaskDetails: {
         parameters: {
             query?: never;
             header?: never;
@@ -764,11 +983,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetTaskStatus"];
+                "application/json": components["schemas"]["UpdateTaskDetails"];
             };
         };
         responses: {
-            /** @description Task status updated */
+            /** @description Updated task */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -781,6 +1000,15 @@ export interface operations {
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             413: components["responses"]["Problem413"];
             415: components["responses"]["Problem415"];
             500: components["responses"]["Problem500"];
@@ -815,6 +1043,320 @@ export interface operations {
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    listLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description listLabels */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLabel"][];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    createLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelName"];
+            };
+        };
+        responses: {
+            /** @description createLabel */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLabel"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    deleteLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                labelID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description deleteLabel */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    renameLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                labelID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelName"];
+            };
+        };
+        responses: {
+            /** @description renameLabel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLabel"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    moveTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                /** @description Task UUID */
+                taskID: components["parameters"]["TaskID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveTask"];
+            };
+        };
+        responses: {
+            /** @description moveTask */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    getBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description getBoard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardState"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    heartbeatStint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description heartbeatStint */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    stopStint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description stopStint */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             500: components["responses"]["Problem500"];
             502: components["responses"]["Problem502"];
         };

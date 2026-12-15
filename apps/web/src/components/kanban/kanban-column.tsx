@@ -1,38 +1,35 @@
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { Plus } from "lucide-react";
-import {
-	type FormEvent,
-	type KeyboardEvent,
-	memo,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
-import type { Ticket, TicketStatus } from "#/lib/types";
+import { memo, useEffect, useRef, useState } from "react";
+import type { ProjectLabel, Task, TaskPriority, TaskStatus } from "#/lib/types";
 import { KanbanCard } from "./kanban-card";
+import { StatusIcon } from "./task-icons";
 
 interface KanbanColumnProps {
-	id: TicketStatus;
+	id: TaskStatus;
 	title: string;
-	tickets: Ticket[];
-	onAddTicket: (title: string, status: TaskStatusFallback) => void;
-	onUpdateTicket?: (ticket: Ticket) => void;
+	tasks: Task[];
+	labelsById: Map<string, ProjectLabel>;
+	activeTaskId?: string | null;
+	onRequestCreateTask: (status: TaskStatus) => void;
+	onOpenDetails: (task: Task) => void;
+	onMoveStatus: (task: Task, status: TaskStatus) => void;
+	onUpdatePriority: (task: Task, priority: TaskPriority | null) => void;
 }
-
-type TaskStatusFallback = TicketStatus;
 
 export const KanbanColumn = memo(function KanbanColumn({
 	id,
 	title,
-	tickets,
-	onAddTicket,
-	onUpdateTicket,
+	tasks,
+	labelsById,
+	activeTaskId,
+	onRequestCreateTask,
+	onOpenDetails,
+	onMoveStatus,
+	onUpdatePriority,
 }: KanbanColumnProps) {
 	const columnRef = useRef<HTMLDivElement>(null);
 	const [isOver, setIsOver] = useState(false);
-	const [isAdding, setIsAdding] = useState(false);
-	const [newTitle, setNewTitle] = useState("");
-	const inputRef = useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
 		const element = columnRef.current;
@@ -40,7 +37,7 @@ export const KanbanColumn = memo(function KanbanColumn({
 
 		return dropTargetForElements({
 			element,
-			canDrop: ({ source }) => source.data.type === "ticket",
+			canDrop: ({ source }) => source.data.type === "task",
 			getData: () => ({
 				type: "column",
 				columnId: id,
@@ -51,128 +48,56 @@ export const KanbanColumn = memo(function KanbanColumn({
 		});
 	}, [id]);
 
-	useEffect(() => {
-		if (isAdding) {
-			inputRef.current?.focus();
-		}
-	}, [isAdding]);
-
-	const handleCreateTicket = () => {
-		if (newTitle.trim()) {
-			onAddTicket(newTitle.trim(), id);
-			setNewTitle("");
-			setIsAdding(false);
-		}
-	};
-
-	const handleFormSubmit = (e: FormEvent) => {
-		e.preventDefault();
-		handleCreateTicket();
-	};
-
-	const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-		if (e.key === "Enter") {
-			if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-			e.preventDefault();
-			handleCreateTicket();
-		} else if (e.key === "Escape") {
-			setIsAdding(false);
-			setNewTitle("");
-		}
-	};
-
 	return (
-		<div
+		<section
 			ref={columnRef}
-			className={`w-[280px] shrink-0 rounded-lg border p-2.5 flex flex-col gap-2 h-fit transition-colors duration-150 ${
+			aria-label={`${title} column`}
+			className={`w-[276px] shrink-0 rounded-xl p-2 flex flex-col gap-2 min-h-[420px] transition-colors duration-150 ${
 				isOver
-					? "bg-[var(--color-bg-surface)] border-[var(--color-border-default)]"
-					: "bg-[var(--color-bg-sunken)] border-[var(--color-border-subtle)]"
+					? "bg-[var(--color-bg-surface)] ring-1 ring-[var(--color-border-default)]"
+					: "bg-[var(--color-bg-sunken)]"
 			}`}
 		>
-			{/* Column Header: Title + Count + Add */}
-			<div className="flex items-center justify-between px-1 py-0.5 text-[var(--color-text-muted)]">
+			{/* Column Header */}
+			<div className="flex items-center justify-between px-1.5 py-1 text-[var(--color-text-muted)]">
 				<div className="flex items-center gap-2 min-w-0">
-					<h2 className="text-xs leading-[1.25] font-semibold text-[var(--color-text-body)] tracking-[0.01em] truncate">
+					<StatusIcon status={id} className="w-3.5 h-3.5" />
+					<h2 className="text-xs leading-[1.25] font-medium text-[var(--color-text-primary)] truncate">
 						{title}
 					</h2>
-					<span className="text-[0.6875rem] leading-[1.2] font-mono tabular-nums font-medium text-[var(--color-text-muted)] px-1.5 py-0.5 rounded bg-[var(--color-bg-hover-tint)]">
-						{tickets.length}
+					<span className="text-xs leading-none font-mono tabular-nums text-[var(--color-text-muted)]">
+						{tasks.length}
 					</span>
 				</div>
 
 				<button
 					type="button"
-					onClick={() => setIsAdding(true)}
-					title={`Add task to ${title}`}
-					aria-label={`Add task to ${title}`}
-					className="w-6 h-6 rounded-[6px] text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
+					onClick={() => onRequestCreateTask(id)}
+					title={`New task in ${title}`}
+					aria-label={`New task in ${title}`}
+					className="w-6 h-6 rounded-[6px] text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
 				>
-					<Plus className="w-3.5 h-3.5 shrink-0" />
+					<Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
 				</button>
 			</div>
 
-			{/* Card List (only rendered if has items) */}
-			{tickets.length > 0 ? (
+			{/* Cards */}
+			{tasks.length > 0 ? (
 				<div className="flex flex-col gap-2 w-full">
-					{tickets.map((ticket) => (
+					{tasks.map((task) => (
 						<KanbanCard
-							key={ticket.id}
-							ticket={ticket}
+							key={task.id}
+							task={task}
 							columnId={id}
-							onUpdateTicket={onUpdateTicket}
+							labelsById={labelsById}
+							isActiveStint={activeTaskId === task.id}
+							onOpenDetails={onOpenDetails}
+							onMoveStatus={onMoveStatus}
+							onUpdatePriority={onUpdatePriority}
 						/>
 					))}
 				</div>
 			) : null}
-
-			{/* Inline Quick Create */}
-			{isAdding ? (
-				<div className="w-full">
-					<form
-						onSubmit={handleFormSubmit}
-						className="w-full bg-[var(--color-bg-surface)] border border-[var(--color-border-default)] rounded-lg p-2.5 flex flex-col gap-2"
-					>
-						<input
-							ref={inputRef}
-							type="text"
-							aria-label={`New task title for ${title}`}
-							value={newTitle}
-							onChange={(e) => setNewTitle(e.target.value)}
-							onKeyDown={handleKeyDown}
-							placeholder="Task title…"
-							className="w-full bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] text-base sm:text-xs text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-2.5 py-1.5 rounded-md outline-none focus:border-[var(--color-border-focus)]"
-						/>
-						<div className="flex items-center justify-between pt-0.5">
-							<button
-								type="submit"
-								disabled={!newTitle.trim()}
-								className="h-7 px-3 rounded-md bg-[var(--color-cta-bg)] hover:bg-[var(--color-cta-bg-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-[var(--color-cta-text)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
-							>
-								Add task
-							</button>
-							<button
-								type="button"
-								onClick={() => {
-									setIsAdding(false);
-									setNewTitle("");
-								}}
-								className="h-7 px-2.5 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
-							>
-								Cancel
-							</button>
-						</div>
-					</form>
-				</div>
-			) : (
-				<button
-					type="button"
-					onClick={() => setIsAdding(true)}
-					className="w-full py-1.5 px-2.5 rounded-md bg-[var(--color-bg-surface)] hover:bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text-body)] text-xs font-medium text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
-				>
-					+ Add task
-				</button>
-			)}
-		</div>
+		</section>
 	);
 });

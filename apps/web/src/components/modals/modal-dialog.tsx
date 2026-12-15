@@ -5,6 +5,8 @@ interface ModalDialogProps {
 	onClose: () => void;
 	titleId: string;
 	initialFocusRef?: RefObject<HTMLElement | null>;
+	maxWidthClass?: string;
+	unpadded?: boolean;
 	children: ReactNode;
 }
 
@@ -26,6 +28,8 @@ export function ModalDialog({
 	onClose,
 	titleId,
 	initialFocusRef,
+	maxWidthClass = "max-w-md",
+	unpadded = false,
 	children,
 }: ModalDialogProps) {
 	const dialogRef = useRef<HTMLDialogElement>(null);
@@ -88,10 +92,14 @@ export function ModalDialog({
 			aria-labelledby={titleId}
 			onClose={handleClose}
 			{...({ closedby: "any" } as Record<string, string>)}
-			className="m-auto w-[calc(100%-2rem)] max-w-md bg-[var(--color-bg-chrome)] border border-[var(--color-border-default)] text-[var(--color-text-body)] rounded-lg p-0 shadow-2xl"
+			className={`m-auto w-[calc(100%-2rem)] ${maxWidthClass} bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] text-[var(--color-text-body)] rounded-xl p-0 shadow-[0_24px_64px_rgba(0,0,0,0.65)] transition-[max-width] duration-150`}
 		>
 			{isOpen ? (
-				<div className="p-5 sm:p-6 flex flex-col gap-5">{children}</div>
+				unpadded ? (
+					children
+				) : (
+					<div className="p-5 sm:p-6 flex flex-col gap-5">{children}</div>
+				)
 			) : null}
 		</dialog>
 	);

@@ -8,6 +8,10 @@ export const queryKeys = {
 		session: () => [...queryKeys.auth.all, "session"] as const,
 		token: () => [...queryKeys.auth.all, "token"] as const,
 	},
+	board: {
+		all: ["board"] as const,
+		state: () => [...queryKeys.board.all, "state"] as const,
+	},
 	workspaces: {
 		all: ["workspaces"] as const,
 		list: () => [...queryKeys.workspaces.all, "list"] as const,
@@ -32,8 +36,12 @@ export const queryKeys = {
 	},
 	tasks: {
 		all: ["tasks"] as const,
-		list: (workspaceId: string, projectId: string) =>
-			[...queryKeys.tasks.all, "list", { workspaceId, projectId }] as const,
+		list: (workspaceId: string, projectId: string, deleted = false) =>
+			[
+				...queryKeys.tasks.all,
+				"list",
+				{ workspaceId, projectId, deleted },
+			] as const,
 		lists: () => [...queryKeys.tasks.all, "list"] as const,
 		detail: (workspaceId: string, projectId: string, id: string) =>
 			[
@@ -41,6 +49,11 @@ export const queryKeys = {
 				"detail",
 				{ workspaceId, projectId, id },
 			] as const,
+	},
+	labels: {
+		all: ["labels"] as const,
+		list: (workspaceId: string, projectId: string) =>
+			[...queryKeys.labels.all, "list", { workspaceId, projectId }] as const,
 	},
 	tracks: {
 		all: ["tracks"] as const,

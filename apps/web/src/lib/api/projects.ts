@@ -17,15 +17,19 @@ export async function fetchProjects(
 	});
 }
 
+// GetProject (/ws/{workspaceID}/p/{projectID}) is deferred in the backend router,
+// so derive a single project directly from the workspace project collection.
 export async function fetchProject(
 	workspaceId: string,
 	projectId: string,
 	signal?: AbortSignal,
 ): Promise<Project> {
-	return apiFetch<Project>(
-		`/ws/${encodeURIComponent(workspaceId)}/p/${encodeURIComponent(projectId)}`,
-		{ signal },
-	);
+	const projects = await fetchProjects(workspaceId, signal);
+	const found = projects.find((project) => project.id === projectId);
+	if (!found) {
+		throw new ApiError(404, "Project not found.");
+	}
+	return found;
 }
 
 export function useProjectsQuery(
@@ -51,13 +55,34 @@ export function useProjectQuery(
 	projectId: string | null | undefined,
 	options?: Omit<UseQueryOptions<Project, Error>, "queryKey" | "queryFn">,
 ) {
+	const queryClient = useQueryClient();
+
 	return useQuery({
 		queryKey: queryKeys.projects.detail(workspaceId || "", projectId || ""),
-		queryFn: ({ signal }) => {
+		queryFn: async ({ signal }) => {
 			if (!workspaceId || !projectId) {
 				throw new Error("Workspace ID and Project ID are required");
 			}
-			return fetchProject(workspaceId, projectId, signal);
+			const listKey = queryKeys.projects.list(workspaceId);
+			const cachedProjects =
+				queryClient.getQueryData<Project[]>(listKey) ??
+				(await queryClient.fetchQuery<Project[]>({
+					queryKey: listKey,
+					queryFn: () => fetchProjects(workspaceId, signal),
+					staleTime: 1000 * 60 * 2,
+				})) ??
+				[];
+			const found = cachedProjects.find((project) => project.id === projectId);
+			if (!found) {
+				throw new ApiError(404, "Project not found.");
+			}
+			return found;
+		},
+		initialData: () => {
+			if (!workspaceId || !projectId) return undefined;
+			return queryClient
+				.getQueryData<Project[]>(queryKeys.projects.list(workspaceId))
+				?.find((project) => project.id === projectId);
 		},
 		enabled: Boolean(workspaceId && projectId),
 		retry: (count, error) =>
@@ -81,6 +106,10 @@ export function useCreateProjectMutation(workspaceId: string) {
 				queryKeys.projects.list(workspaceId),
 				(old) => (old ? [...old, newProject] : [newProject]),
 			);
+			queryClient.setQueryData<Project>(
+				queryKeys.projects.detail(workspaceId, newProject.id),
+				newProject,
+			);
 			void queryClient.invalidateQueries({
 				queryKey: queryKeys.projects.list(workspaceId),
 			});
@@ -92,14 +121,24 @@ export function useArchiveProjectMutation(workspaceId: string) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (projectId: string) =>
-			apiFetch<void>(
-				`/ws/${encodeURIComponent(workspaceId)}/p/${encodeURIComponent(projectId)}/archive`,
+		mutationFn: (
+			input: string | { projectId: string; confirmedStintId?: string },
+		) => {
+			const projectId = typeof input === "string" ? input : input.projectId;
+			const confirmedStintId =
+				typeof input === "string" ? undefined : input.confirmedStintId;
+			const params = confirmedStintId
+				? `?confirmed_stint_id=${encodeURIComponent(confirmedStintId)}`
+				: "";
+			return apiFetch<void>(
+				`/ws/${encodeURIComponent(workspaceId)}/p/${encodeURIComponent(projectId)}/archive${params}`,
 				{
 					method: "POST",
 				},
-			),
-		onSuccess: (_, projectId) => {
+			);
+		},
+		onSuccess: (_, input) => {
+			const projectId = typeof input === "string" ? input : input.projectId;
 			queryClient.removeQueries({
 				queryKey: queryKeys.projects.detail(workspaceId, projectId),
 			});
@@ -107,9 +146,14 @@ export function useArchiveProjectMutation(workspaceId: string) {
 				queryKeys.projects.list(workspaceId),
 				(old) => old?.filter((p) => p.id !== projectId),
 			);
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.projects.list(workspaceId),
-			});
+			void Promise.all([
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.projects.list(workspaceId),
+				}),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.board.state(),
+				}),
+			]);
 		},
 	});
 }
