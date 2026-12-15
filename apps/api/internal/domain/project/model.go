@@ -29,12 +29,45 @@ type Label struct {
 }
 
 func New(workspaceID uuid.UUID, name string, description *string) (Project, error) {
+	clean, err := validateName(name)
+	if err != nil {
+		return Project{}, err
+	}
+	if err = validateDescription(description); err != nil {
+		return Project{}, err
+	}
+	return Project{WorkspaceID: workspaceID, Name: clean, Description: description}, nil
+}
+
+func validateName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || strings.ContainsRune(name, 0) {
-		return Project{}, ErrInvalidName
+		return "", ErrInvalidName
 	}
+	return name, nil
+}
+
+func validateDescription(description *string) error {
 	if description != nil && strings.ContainsRune(*description, 0) {
-		return Project{}, ErrInvalidDescription
+		return ErrInvalidDescription
 	}
-	return Project{WorkspaceID: workspaceID, Name: name, Description: description}, nil
+	return nil
+}
+
+func (in UpdateInput) Validated() (UpdateInput, error) {
+	in.SetDescription = in.SetDescription || in.Description != nil
+	if in.Name == nil && !in.SetDescription {
+		return UpdateInput{}, ErrEmptyUpdate
+	}
+	if in.Name != nil {
+		name, err := validateName(*in.Name)
+		if err != nil {
+			return UpdateInput{}, err
+		}
+		in.Name = &name
+	}
+	if err := validateDescription(in.Description); err != nil {
+		return UpdateInput{}, err
+	}
+	return in, nil
 }

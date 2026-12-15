@@ -6,4 +6,3 @@ generate:
   strict-server: true
 output-options:
   include-tags: [Health, Workspaces, Projects, Tasks]
-  exclude-operation-ids: [getProject]

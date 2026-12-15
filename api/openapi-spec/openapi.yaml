@@ -31,6 +31,8 @@ paths:
     $ref: ./paths/projects.yaml#/item
   /ws/{workspaceID}/p/{projectID}/archive:
     $ref: ./paths/projects.yaml#/archive
+  /ws/{workspaceID}/p/{projectID}/restore:
+    $ref: ./paths/projects.yaml#/restore
   /ws/{workspaceID}/p/{projectID}/tasks:
     $ref: ./paths/tasks.yaml#/collection
   /ws/{workspaceID}/p/{projectID}/tasks/{taskID}:
@@ -90,6 +92,8 @@ components:
       $ref: ./components/schemas/workspaces.yaml#/Workspace
     CreateProject:
       $ref: ./components/schemas/projects.yaml#/CreateProject
+    UpdateProject:
+      $ref: ./components/schemas/projects.yaml#/UpdateProject
     Project:
       $ref: ./components/schemas/projects.yaml#/Project
     TaskStatus:

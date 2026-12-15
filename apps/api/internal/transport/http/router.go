@@ -64,7 +64,9 @@ func NewRouter(cfg RouterConfig) (*chi.Mux, error) {
 		api.Route("/ws/{workspaceID}/p", func(projects chi.Router) {
 			projects.Get("/", operations.ListProjects)
 			projects.With(middleware.JSONBody[openapi.CreateProject]("description")).Post("/", operations.CreateProject)
-			// projects.Get("/{projectID}", operations.GetProject)
+			projects.Get("/{projectID}", operations.GetProject)
+			projects.With(middleware.JSONBody[openapi.UpdateProject]("description")).Patch("/{projectID}", operations.UpdateProject)
+			projects.Post("/{projectID}/restore", operations.RestoreProject)
 			projects.Post("/{projectID}/archive", operations.ArchiveProject)
 			projects.Route("/{projectID}/labels", func(labels chi.Router) {
 				labels.Get("/", operations.ListLabels)

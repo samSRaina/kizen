@@ -59,13 +59,22 @@ collection:
         $ref: ../components/responses/problems.yaml#/Problem500
       '502':
         $ref: ../components/responses/problems.yaml#/Problem502
+      '400':
+        $ref: ../components/responses/problems.yaml#/Problem400
+    parameters:
+    - name: archived
+      in: query
+      description: True returns only archived projects. Defaults to active projects.
+      schema:
+        type: boolean
+        default: false
 item:
   parameters:
   - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
   - $ref: ../components/parameters/pathIds.yaml#/ProjectID
   get:
     operationId: getProject
-    summary: Get a project by ID
+    summary: Get an active or archived project by ID
     tags:
     - Projects
     responses:
@@ -85,6 +94,48 @@ item:
         $ref: ../components/responses/problems.yaml#/Problem500
       '502':
         $ref: ../components/responses/problems.yaml#/Problem502
+      '400':
+        $ref: ../components/responses/problems.yaml#/Problem400
+  patch:
+    operationId: updateProject
+    summary: Edit an active project
+    tags:
+    - Projects
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/UpdateProject
+    responses:
+      '400':
+        $ref: ../components/responses/problems.yaml#/Problem400
+      '401':
+        $ref: ../components/responses/problems.yaml#/Problem401
+      '403':
+        $ref: ../components/responses/problems.yaml#/Problem403
+      '404':
+        $ref: ../components/responses/problems.yaml#/Problem404
+      '413':
+        $ref: ../components/responses/problems.yaml#/Problem413
+      '415':
+        $ref: ../components/responses/problems.yaml#/Problem415
+      '500':
+        $ref: ../components/responses/problems.yaml#/Problem500
+      '502':
+        $ref: ../components/responses/problems.yaml#/Problem502
+      '200':
+        description: Updated project
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/projects.yaml#/Project
+      '409':
+        description: Project is archived
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails
 archive:
   parameters:
   - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
@@ -113,9 +164,35 @@ archive:
           application/problem+json:
             schema:
               $ref: ../components/schemas/errors.yaml#/ProblemDetails
+      '400':
+        $ref: ../components/responses/problems.yaml#/Problem400
     parameters:
     - in: query
       name: confirmed_stint_id
       required: false
       schema:
         $ref: ../components/schemas/common.yaml#/UUID
+restore:
+  parameters:
+  - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+  - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+  post:
+    operationId: restoreProject
+    summary: Restore an archived project without restarting work
+    tags:
+    - Projects
+    responses:
+      '204':
+        description: Project is active
+      '401':
+        $ref: ../components/responses/problems.yaml#/Problem401
+      '403':
+        $ref: ../components/responses/problems.yaml#/Problem403
+      '404':
+        $ref: ../components/responses/problems.yaml#/Problem404
+      '500':
+        $ref: ../components/responses/problems.yaml#/Problem500
+      '502':
+        $ref: ../components/responses/problems.yaml#/Problem502
+      '400':
+        $ref: ../components/responses/problems.yaml#/Problem400

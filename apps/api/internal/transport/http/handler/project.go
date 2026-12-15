@@ -55,7 +55,7 @@ func (h *ProjectHandler) ListProjects(ctx context.Context, req openapi.ListProje
 		}, nil
 	}
 	scope := domain.Scope{OwnerID: principal.UserID, WorkspaceID: req.WorkspaceID}
-	values, err := h.service.List(ctx, scope)
+	values, err := h.service.List(ctx, scope, req.Params.Archived != nil && *req.Params.Archived)
 	if errors.Is(err, domain.ErrNotFound) {
 		return openapi.ListProjects404ApplicationProblemPlusJSONResponse{
 			Problem404ApplicationProblemPlusJSONResponse: httpx.NotFound("workspace not found"),
@@ -101,27 +101,70 @@ func projectToResponse(value domain.Project) openapi.Project {
 		Name:        value.Name,
 		Description: value.Description,
 		CreatedAt:   value.CreatedAt,
+		ArchivedAt:  value.ArchivedAt,
 	}
 }
 
-// Deferred until GetProject is enabled.
-//
-// func (h *ProjectHandler) GetProject(ctx context.Context, req openapi.GetProjectRequestObject) (openapi.GetProjectResponseObject, error) {
-// 	principal, ok := middleware.PrincipalFromContext(ctx)
-// 	if !ok {
-// 		return openapi.GetProject401ApplicationProblemPlusJSONResponse{
-// 			Problem401ApplicationProblemPlusJSONResponse: httpx.Unauthorized("authentication required"),
-// 		}, nil
-// 	}
-// 	scope := domain.Scope{OwnerID: principal.UserID, WorkspaceID: req.WorkspaceID}
-// 	value, err := h.service.Get(ctx, scope, req.ProjectID)
-// 	if errors.Is(err, domain.ErrNotFound) {
-// 		return openapi.GetProject404ApplicationProblemPlusJSONResponse{
-// 			Problem404ApplicationProblemPlusJSONResponse: httpx.NotFound("project not found"),
-// 		}, nil
-// 	}
-// 	if err != nil {
-// 		return nil, fmt.Errorf("get project: %w", err)
-// 	}
-// 	return openapi.GetProject200JSONResponse(projectToResponse(value)), nil
-// }
+func (h *ProjectHandler) GetProject(ctx context.Context, req openapi.GetProjectRequestObject) (openapi.GetProjectResponseObject, error) {
+	principal, ok := middleware.PrincipalFromContext(ctx)
+	if !ok {
+		return openapi.GetProject401ApplicationProblemPlusJSONResponse{
+			Problem401ApplicationProblemPlusJSONResponse: httpx.Unauthorized("authentication required"),
+		}, nil
+	}
+	scope := domain.Scope{OwnerID: principal.UserID, WorkspaceID: req.WorkspaceID}
+	value, err := h.service.Get(ctx, scope, req.ProjectID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return openapi.GetProject404ApplicationProblemPlusJSONResponse{
+			Problem404ApplicationProblemPlusJSONResponse: httpx.NotFound("project not found"),
+		}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get project: %w", err)
+	}
+	return openapi.GetProject200JSONResponse(projectToResponse(value)), nil
+}
+
+func (h *ProjectHandler) UpdateProject(ctx context.Context, req openapi.UpdateProjectRequestObject) (openapi.UpdateProjectResponseObject, error) {
+	p, ok := middleware.PrincipalFromContext(ctx)
+	if !ok {
+		return openapi.UpdateProject401ApplicationProblemPlusJSONResponse{Problem401ApplicationProblemPlusJSONResponse: httpx.Unauthorized("authentication required")}, nil
+	}
+	if req.Body == nil {
+		return openapi.UpdateProject400ApplicationProblemPlusJSONResponse{Problem400ApplicationProblemPlusJSONResponse: httpx.BadRequest("request body required")}, nil
+	}
+	scope := domain.Scope{OwnerID: p.UserID, WorkspaceID: req.WorkspaceID}
+	v, err := h.service.Update(ctx, scope, req.ProjectID, domain.UpdateInput{
+		Name: req.Body.Name, Description: req.Body.Description, SetDescription: middleware.Present(ctx, "description"),
+	})
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		return openapi.UpdateProject404ApplicationProblemPlusJSONResponse{Problem404ApplicationProblemPlusJSONResponse: httpx.NotFound("project not found")}, nil
+	case errors.Is(err, domain.ErrArchived):
+		return openapi.UpdateProject409ApplicationProblemPlusJSONResponse(httpx.Details(409, domain.ErrArchived.Error())), nil
+	case err != nil:
+		for _, invalid := range []error{domain.ErrEmptyUpdate, domain.ErrInvalidName, domain.ErrInvalidDescription} {
+			if errors.Is(err, invalid) {
+				return openapi.UpdateProject400ApplicationProblemPlusJSONResponse{Problem400ApplicationProblemPlusJSONResponse: httpx.BadRequest(invalid.Error())}, nil
+			}
+		}
+		return nil, fmt.Errorf("update project: %w", err)
+	}
+	return openapi.UpdateProject200JSONResponse(projectToResponse(v)), nil
+}
+
+func (h *ProjectHandler) RestoreProject(ctx context.Context, req openapi.RestoreProjectRequestObject) (openapi.RestoreProjectResponseObject, error) {
+	p, ok := middleware.PrincipalFromContext(ctx)
+	if !ok {
+		return openapi.RestoreProject401ApplicationProblemPlusJSONResponse{Problem401ApplicationProblemPlusJSONResponse: httpx.Unauthorized("authentication required")}, nil
+	}
+	scope := domain.Scope{OwnerID: p.UserID, WorkspaceID: req.WorkspaceID}
+	err := h.service.Restore(ctx, scope, req.ProjectID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return openapi.RestoreProject404ApplicationProblemPlusJSONResponse{Problem404ApplicationProblemPlusJSONResponse: httpx.NotFound("project not found")}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("restore project: %w", err)
+	}
+	return openapi.RestoreProject204Response{}, nil
+}

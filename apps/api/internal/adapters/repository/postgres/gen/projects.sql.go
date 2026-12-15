@@ -68,7 +68,6 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 const getProject = `-- name: GetProject :one
 SELECT p.id, p.workspace_id, p.name, p.description, p.created_at, p.archived_at FROM projects p JOIN workspaces w ON w.id = p.workspace_id
 WHERE w.id = $1 AND w.owner_id = $2 AND p.id = $3
-  AND p.archived_at IS NULL
 `
 
 type GetProjectParams struct {
@@ -94,17 +93,18 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (Project
 const listProjects = `-- name: ListProjects :many
 SELECT p.id, p.workspace_id, p.name, p.description, p.created_at, p.archived_at FROM projects p JOIN workspaces w ON w.id = p.workspace_id
 WHERE w.id = $1 AND w.owner_id = $2
-  AND p.archived_at IS NULL
+  AND (p.archived_at IS NOT NULL) = $3::boolean
 ORDER BY p.created_at DESC, p.id DESC
 `
 
 type ListProjectsParams struct {
 	WorkspaceID pgtype.UUID
 	OwnerID     string
+	Archived    bool
 }
 
 func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]Project, error) {
-	rows, err := q.db.Query(ctx, listProjects, arg.WorkspaceID, arg.OwnerID)
+	rows, err := q.db.Query(ctx, listProjects, arg.WorkspaceID, arg.OwnerID, arg.Archived)
 	if err != nil {
 		return nil, err
 	}
@@ -128,4 +128,68 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]P
 		return nil, err
 	}
 	return items, nil
+}
+
+const restoreProject = `-- name: RestoreProject :execrows
+UPDATE projects p SET archived_at = NULL
+FROM workspaces w
+WHERE w.id = p.workspace_id AND w.id = $1
+  AND w.owner_id = $2 AND p.id = $3
+  AND p.archived_at IS NOT NULL
+`
+
+type RestoreProjectParams struct {
+	WorkspaceID pgtype.UUID
+	OwnerID     string
+	ProjectID   pgtype.UUID
+}
+
+func (q *Queries) RestoreProject(ctx context.Context, arg RestoreProjectParams) (int64, error) {
+	result, err := q.db.Exec(ctx, restoreProject, arg.WorkspaceID, arg.OwnerID, arg.ProjectID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateProject = `-- name: UpdateProject :one
+UPDATE projects p SET
+    name = COALESCE($1::text, p.name),
+    description = CASE WHEN $2::boolean
+                       THEN $3::text ELSE p.description END
+FROM workspaces w
+WHERE w.id = p.workspace_id AND w.id = $4
+  AND w.owner_id = $5 AND p.id = $6
+  AND p.archived_at IS NULL
+RETURNING p.id, p.workspace_id, p.name, p.description, p.created_at, p.archived_at
+`
+
+type UpdateProjectParams struct {
+	Name           *string
+	SetDescription bool
+	Description    *string
+	WorkspaceID    pgtype.UUID
+	OwnerID        string
+	ProjectID      pgtype.UUID
+}
+
+func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error) {
+	row := q.db.QueryRow(ctx, updateProject,
+		arg.Name,
+		arg.SetDescription,
+		arg.Description,
+		arg.WorkspaceID,
+		arg.OwnerID,
+		arg.ProjectID,
+	)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Description,
+		&i.CreatedAt,
+		&i.ArchivedAt,
+	)
+	return i, err
 }

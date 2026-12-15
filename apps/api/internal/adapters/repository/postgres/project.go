@@ -54,9 +54,9 @@ func (r *Repository) Create(ctx context.Context, scope domain.Scope, val domain.
 	return projectToDomain(res), nil
 }
 
-func (r *Repository) List(ctx context.Context, scope domain.Scope) ([]domain.Project, error) {
+func (r *Repository) List(ctx context.Context, scope domain.Scope, archived bool) ([]domain.Project, error) {
 	workspaceID := pgtype.UUID{Bytes: [16]byte(scope.WorkspaceID), Valid: true}
-	rows, err := r.queries.ListProjects(ctx, gen.ListProjectsParams{
+	rows, err := r.queries.ListProjects(ctx, gen.ListProjectsParams{Archived: archived,
 		WorkspaceID: workspaceID,
 		OwnerID:     scope.OwnerID,
 	})
@@ -121,19 +121,53 @@ func (r *Repository) Archive(ctx context.Context, scope domain.Scope, projectID 
 	})
 }
 
-// Deferred until GetProject is enabled.
-//
-// func (r *Repository) Get(ctx context.Context, scope domain.Scope, id uuid.UUID) (domain.Project, error) {
-// 	row, err := r.queries.GetProject(ctx, gen.GetProjectParams{
-// 		WorkspaceID: pgtype.UUID{Bytes: [16]byte(scope.WorkspaceID), Valid: true},
-// 		OwnerID:     scope.OwnerID,
-// 		ProjectID:   pgtype.UUID{Bytes: [16]byte(id), Valid: true},
-// 	})
-// 	if errors.Is(err, pgx.ErrNoRows) {
-// 		return domain.Project{}, domain.ErrNotFound
-// 	}
-// 	if err != nil {
-// 		return domain.Project{}, err
-// 	}
-// 	return projectToDomain(row), nil
-// }
+func (r *Repository) Get(ctx context.Context, scope domain.Scope, id uuid.UUID) (domain.Project, error) {
+	row, err := r.queries.GetProject(ctx, gen.GetProjectParams{
+		WorkspaceID: pgtype.UUID{Bytes: [16]byte(scope.WorkspaceID), Valid: true},
+		OwnerID:     scope.OwnerID,
+		ProjectID:   pgtype.UUID{Bytes: [16]byte(id), Valid: true},
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Project{}, domain.ErrNotFound
+	}
+	if err != nil {
+		return domain.Project{}, err
+	}
+	return projectToDomain(row), nil
+}
+
+func (r *Repository) Update(ctx context.Context, scope domain.Scope, id uuid.UUID, in domain.UpdateInput) (domain.Project, error) {
+	row, err := r.queries.UpdateProject(ctx, gen.UpdateProjectParams{
+		WorkspaceID: uid(scope.WorkspaceID), OwnerID: scope.OwnerID, ProjectID: uid(id),
+		Name: in.Name, SetDescription: in.SetDescription, Description: in.Description,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		// The scoped update skips archived projects as well as inaccessible IDs.
+		if _, err = r.Get(ctx, scope, id); err != nil {
+			return domain.Project{}, err
+		}
+		return domain.Project{}, domain.ErrArchived
+	}
+	if err != nil {
+		return domain.Project{}, err
+	}
+	return projectToDomain(row), nil
+}
+
+func (r *Repository) Restore(ctx context.Context, scope domain.Scope, id uuid.UUID) error {
+	return r.tasks.board(ctx, scope.OwnerID, func(b *boardTx) error {
+		n, err := b.RestoreProject(ctx, gen.RestoreProjectParams{WorkspaceID: uid(scope.WorkspaceID), OwnerID: scope.OwnerID, ProjectID: uid(id)})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			// Already active is a successful retry only within the verified scope.
+			_, err = b.GetProject(ctx, gen.GetProjectParams{WorkspaceID: uid(scope.WorkspaceID), OwnerID: scope.OwnerID, ProjectID: uid(id)})
+			if errors.Is(err, pgx.ErrNoRows) {
+				return domain.ErrNotFound
+			}
+			return err
+		}
+		return b.BumpBoard(ctx, scope.OwnerID)
+	})
+}
