@@ -10,6 +10,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Board struct {
+	OwnerID  string
+	Revision int64
+}
+
+type BoardMove struct {
+	OwnerID     string
+	OperationID pgtype.UUID
+	Fingerprint string
+}
+
+type Label struct {
+	ID        pgtype.UUID
+	ProjectID pgtype.UUID
+	Name      string
+}
+
 type Project struct {
 	ID          pgtype.UUID
 	WorkspaceID pgtype.UUID
@@ -19,13 +36,33 @@ type Project struct {
 	ArchivedAt  pgtype.Timestamptz
 }
 
-type Task struct {
+type Stint struct {
 	ID        pgtype.UUID
+	OwnerID   string
+	TaskID    pgtype.UUID
+	StartedAt time.Time
+	LastSeen  time.Time
+	EndedAt   pgtype.Timestamptz
+}
+
+type Task struct {
+	ID          pgtype.UUID
+	ProjectID   pgtype.UUID
+	Title       string
+	Status      string
+	CreatedAt   time.Time
+	DeletedAt   pgtype.Timestamptz
+	Description string
+	Priority    *string
+	StartDate   pgtype.Date
+	TargetDate  pgtype.Date
+	Position    int64
+}
+
+type TaskLabel struct {
 	ProjectID pgtype.UUID
-	Title     string
-	Status    string
-	CreatedAt time.Time
-	DeletedAt pgtype.Timestamptz
+	TaskID    pgtype.UUID
+	LabelID   pgtype.UUID
 }
 
 type Workspace struct {

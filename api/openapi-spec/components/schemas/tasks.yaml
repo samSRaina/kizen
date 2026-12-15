@@ -1,49 +1,81 @@
 TaskStatus:
   type: string
   enum:
-    - backlog
-    - inprogress
-    - done
-
+  - backlog
+  - todo
+  - inprogress
+  - canceled
+  - done
 CreateTask:
   type: object
   additionalProperties: false
   required:
-    - title
+  - title
   properties:
+    status:
+      allOf:
+      - $ref: '#/TaskStatus'
+      default: backlog
     title:
       type: string
       minLength: 1
-
-SetTaskStatus:
-  type: object
-  additionalProperties: false
-  required:
-    - status
-  properties:
-    status:
-      $ref: "#/TaskStatus"
-
+    description:
+      type: string
+      default: ''
+    priority:
+      type: string
+      nullable: true
+      anyOf:
+      - $ref: '#/TaskPriority'
+      - enum:
+        - null
+      x-go-type: TaskPriority
+      description: Null represents an unassigned priority.
+    start_date:
+      type: string
+      format: date
+      nullable: true
+    target_date:
+      type: string
+      format: date
+      nullable: true
+      description: Must be on or after the start date when both are supplied.
+    label_ids:
+      type: array
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/UUID'
+      description: IDs of existing labels in the same project.
+  description: Creates a task in the selected status. Omitted status defaults to backlog.
+    Creating an in-progress task atomically starts its stint and returns any previously
+    active task for the owner to todo, ending that task’s stint. Omitted dates are
+    unset and omitted labels are empty.
 Task:
   type: object
   additionalProperties: false
   required:
-    - id
-    - project_id
-    - title
-    - status
-    - created_at
-    - deleted_at
+  - id
+  - project_id
+  - title
+  - status
+  - created_at
+  - deleted_at
+  - description
+  - priority
+  - start_date
+  - target_date
+  - label_ids
+  - position
   properties:
     id:
-      $ref: ./common.yaml#/UUID
+      $ref: './common.yaml#/UUID'
     project_id:
-      $ref: ./common.yaml#/UUID
+      $ref: './common.yaml#/UUID'
     title:
       type: string
       minLength: 1
     status:
-      $ref: "#/TaskStatus"
+      $ref: '#/TaskStatus'
     created_at:
       type: string
       format: date-time
@@ -51,3 +83,131 @@ Task:
       type: string
       format: date-time
       nullable: true
+    description:
+      type: string
+    priority:
+      type: string
+      nullable: true
+      anyOf:
+      - $ref: '#/TaskPriority'
+      - enum:
+        - null
+      x-go-type: TaskPriority
+      description: Null represents an unassigned priority.
+    start_date:
+      type: string
+      format: date
+      nullable: true
+    target_date:
+      type: string
+      format: date
+      nullable: true
+      description: Must be on or after the start date when both are supplied.
+    label_ids:
+      type: array
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/UUID'
+      description: IDs of existing labels in the same project.
+    position:
+      type: integer
+      format: int64
+      description: Server-managed ordering within the task status.
+TaskPriority:
+  type: string
+  enum:
+  - low
+  - medium
+  - high
+  - critical
+  description: Assigned task priority.
+UpdateTaskDetails:
+  type: object
+  additionalProperties: false
+  properties:
+    title:
+      type: string
+      minLength: 1
+    description:
+      type: string
+    priority:
+      type: string
+      nullable: true
+      anyOf:
+      - $ref: '#/TaskPriority'
+      - enum:
+        - null
+      x-go-type: TaskPriority
+      description: Null represents an unassigned priority.
+    start_date:
+      type: string
+      format: date
+      nullable: true
+    target_date:
+      type: string
+      format: date
+      nullable: true
+      description: Must be on or after the start date when both are supplied.
+    label_ids:
+      type: array
+      uniqueItems: true
+      items:
+        $ref: './common.yaml#/UUID'
+      description: IDs of existing labels in the same project.
+  description: Omitted fields stay unchanged. Clear dates or priority with null, labels
+    with [], and description with an empty string.
+  minProperties: 1
+LabelName:
+  type: object
+  additionalProperties: false
+  properties:
+    name:
+      type: string
+      minLength: 1
+  required:
+  - name
+ProjectLabel:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      $ref: './common.yaml#/UUID'
+    project_id:
+      $ref: './common.yaml#/UUID'
+    name:
+      type: string
+  required:
+  - id
+  - project_id
+  - name
+MoveTask:
+  type: object
+  additionalProperties: false
+  properties:
+    status:
+      $ref: '#/TaskStatus'
+    before_task_id:
+      $ref: './common.yaml#/UUID'
+    operation_id:
+      $ref: './common.yaml#/UUID'
+    expected_revision:
+      type: integer
+      format: int64
+      minimum: 0
+  required:
+  - status
+  - operation_id
+  - expected_revision
+BoardState:
+  type: object
+  additionalProperties: false
+  properties:
+    revision:
+      type: integer
+      format: int64
+    active_stint_id:
+      $ref: './common.yaml#/UUID'
+    task_id:
+      $ref: './common.yaml#/UUID'
+  required:
+  - revision

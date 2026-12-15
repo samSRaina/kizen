@@ -1,11 +1,11 @@
 collection:
   parameters:
-    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+  - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
   post:
     operationId: createProject
     summary: Create a project in a workspace
     tags:
-      - Projects
+    - Projects
     requestBody:
       required: true
       content:
@@ -13,35 +13,35 @@ collection:
           schema:
             $ref: ../components/schemas/projects.yaml#/CreateProject
     responses:
-      "201":
+      '201':
         description: Project created
         content:
           application/json:
             schema:
               $ref: ../components/schemas/projects.yaml#/Project
-      "400":
+      '400':
         $ref: ../components/responses/problems.yaml#/Problem400
-      "401":
+      '401':
         $ref: ../components/responses/problems.yaml#/Problem401
-      "403":
+      '403':
         $ref: ../components/responses/problems.yaml#/Problem403
-      "404":
+      '404':
         $ref: ../components/responses/problems.yaml#/Problem404
-      "413":
+      '413':
         $ref: ../components/responses/problems.yaml#/Problem413
-      "415":
+      '415':
         $ref: ../components/responses/problems.yaml#/Problem415
-      "500":
+      '500':
         $ref: ../components/responses/problems.yaml#/Problem500
-      "502":
+      '502':
         $ref: ../components/responses/problems.yaml#/Problem502
   get:
     operationId: listProjects
     summary: List projects in a workspace
     tags:
-      - Projects
+    - Projects
     responses:
-      "200":
+      '200':
         description: Workspace projects
         content:
           application/json:
@@ -49,63 +49,73 @@ collection:
               type: array
               items:
                 $ref: ../components/schemas/projects.yaml#/Project
-      "401":
+      '401':
         $ref: ../components/responses/problems.yaml#/Problem401
-      "403":
+      '403':
         $ref: ../components/responses/problems.yaml#/Problem403
-      "404":
+      '404':
         $ref: ../components/responses/problems.yaml#/Problem404
-      "500":
+      '500':
         $ref: ../components/responses/problems.yaml#/Problem500
-      "502":
+      '502':
         $ref: ../components/responses/problems.yaml#/Problem502
-
 item:
   parameters:
-    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
-    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+  - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+  - $ref: ../components/parameters/pathIds.yaml#/ProjectID
   get:
     operationId: getProject
     summary: Get a project by ID
     tags:
-      - Projects
+    - Projects
     responses:
-      "200":
+      '200':
         description: Project
         content:
           application/json:
             schema:
               $ref: ../components/schemas/projects.yaml#/Project
-      "401":
+      '401':
         $ref: ../components/responses/problems.yaml#/Problem401
-      "403":
+      '403':
         $ref: ../components/responses/problems.yaml#/Problem403
-      "404":
+      '404':
         $ref: ../components/responses/problems.yaml#/Problem404
-      "500":
+      '500':
         $ref: ../components/responses/problems.yaml#/Problem500
-      "502":
+      '502':
         $ref: ../components/responses/problems.yaml#/Problem502
-
 archive:
   parameters:
-    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
-    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+  - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+  - $ref: ../components/parameters/pathIds.yaml#/ProjectID
   post:
     operationId: archiveProject
     summary: Archive a project
     tags:
-      - Projects
+    - Projects
     responses:
-      "204":
+      '204':
         description: Project archived
-      "401":
+      '401':
         $ref: ../components/responses/problems.yaml#/Problem401
-      "403":
+      '403':
         $ref: ../components/responses/problems.yaml#/Problem403
-      "404":
+      '404':
         $ref: ../components/responses/problems.yaml#/Problem404
-      "500":
+      '500':
         $ref: ../components/responses/problems.yaml#/Problem500
-      "502":
+      '502':
         $ref: ../components/responses/problems.yaml#/Problem502
+      '409':
+        description: State conflict
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails
+    parameters:
+    - in: query
+      name: confirmed_stint_id
+      required: false
+      schema:
+        $ref: ../components/schemas/common.yaml#/UUID

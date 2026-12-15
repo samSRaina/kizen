@@ -15,11 +15,11 @@ type WorkspaceHandler struct {
 	service workspace.UseCases
 }
 
-func NewWorkspaceHandler(service workspace.UseCases) WorkspaceHandler {
-	return WorkspaceHandler{service: service}
+func NewWorkspaceHandler(service workspace.UseCases) *WorkspaceHandler {
+	return &WorkspaceHandler{service: service}
 }
 
-func (h WorkspaceHandler) CreateWorkspace(ctx context.Context, req openapi.CreateWorkspaceRequestObject) (openapi.CreateWorkspaceResponseObject, error) {
+func (h *WorkspaceHandler) CreateWorkspace(ctx context.Context, req openapi.CreateWorkspaceRequestObject) (openapi.CreateWorkspaceResponseObject, error) {
 	principal, ok := middleware.PrincipalFromContext(ctx)
 	if !ok {
 		return openapi.CreateWorkspace401ApplicationProblemPlusJSONResponse{
@@ -46,7 +46,7 @@ func (h WorkspaceHandler) CreateWorkspace(ctx context.Context, req openapi.Creat
 	return openapi.CreateWorkspace201JSONResponse(workspaceToResponse(ws)), nil
 }
 
-func (h WorkspaceHandler) ListWorkspaces(ctx context.Context, _ openapi.ListWorkspacesRequestObject) (openapi.ListWorkspacesResponseObject, error) {
+func (h *WorkspaceHandler) ListWorkspaces(ctx context.Context, _ openapi.ListWorkspacesRequestObject) (openapi.ListWorkspacesResponseObject, error) {
 	principal, ok := middleware.PrincipalFromContext(ctx)
 	if !ok {
 		return openapi.ListWorkspaces401ApplicationProblemPlusJSONResponse{
@@ -64,7 +64,7 @@ func (h WorkspaceHandler) ListWorkspaces(ctx context.Context, _ openapi.ListWork
 	return responses, nil
 }
 
-func (h WorkspaceHandler) GetWorkspace(ctx context.Context, req openapi.GetWorkspaceRequestObject) (openapi.GetWorkspaceResponseObject, error) {
+func (h *WorkspaceHandler) GetWorkspace(ctx context.Context, req openapi.GetWorkspaceRequestObject) (openapi.GetWorkspaceResponseObject, error) {
 	principal, ok := middleware.PrincipalFromContext(ctx)
 	if !ok {
 		return openapi.GetWorkspace401ApplicationProblemPlusJSONResponse{

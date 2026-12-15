@@ -8,16 +8,18 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/samsraina/kizen/internal/adapters/repository/postgres/gen"
 	domain "github.com/samsraina/kizen/internal/domain/project"
 )
 
 type Repository struct {
 	queries *gen.Queries
+	tasks   *TaskRepository
 }
 
-func NewRepository(db gen.DBTX) *Repository {
-	return &Repository{queries: gen.New(db)}
+func NewRepository(db *pgxpool.Pool) *Repository {
+	return &Repository{queries: gen.New(db), tasks: NewTaskRepository(db)}
 }
 
 func projectToDomain(row gen.Project) domain.Project {
@@ -81,19 +83,42 @@ func (r *Repository) List(ctx context.Context, scope domain.Scope) ([]domain.Pro
 	return values, nil
 }
 
-func (r *Repository) Archive(ctx context.Context, scope domain.Scope, projectID uuid.UUID, _ *uuid.UUID) error {
-	count, err := r.queries.ArchiveProject(ctx, gen.ArchiveProjectParams{
-		WorkspaceID: pgtype.UUID{Bytes: [16]byte(scope.WorkspaceID), Valid: true},
-		OwnerID:     scope.OwnerID,
-		ProjectID:   pgtype.UUID{Bytes: [16]byte(projectID), Valid: true},
+func (r *Repository) Archive(ctx context.Context, scope domain.Scope, projectID uuid.UUID, confirmed *uuid.UUID) error {
+	return r.tasks.board(ctx, scope.OwnerID, func(b *boardTx) error {
+		archived, err := b.TaskParent(ctx, gen.TaskParentParams{WorkspaceID: uid(scope.WorkspaceID), OwnerID: scope.OwnerID, ProjectID: uid(projectID)})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.ErrNotFound
+		}
+		if err != nil || archived.Valid {
+			return err
+		}
+		var containsActive bool
+		if b.active.ID.Valid {
+			parent, err := b.StintProject(ctx, gen.StintProjectParams{OwnerID: scope.OwnerID, ID: b.active.TaskID})
+			if err != nil {
+				return err
+			}
+			containsActive = parent == uid(projectID)
+		}
+		if containsActive {
+			if confirmed == nil || uid(*confirmed) != b.active.ID {
+				return domain.ErrStintConflict
+			}
+			if err = b.stop(ctx, b.now); err != nil {
+				return err
+			}
+		} else if confirmed != nil {
+			return domain.ErrStintConflict
+		}
+		count, err := b.ArchiveProject(ctx, gen.ArchiveProjectParams{WorkspaceID: uid(scope.WorkspaceID), OwnerID: scope.OwnerID, ProjectID: uid(projectID)})
+		if err != nil {
+			return err
+		}
+		if count == 0 {
+			return domain.ErrNotFound
+		}
+		return b.BumpBoard(ctx, scope.OwnerID)
 	})
-	if err != nil {
-		return err
-	}
-	if count == 0 {
-		return domain.ErrNotFound
-	}
-	return nil
 }
 
 // Deferred until GetProject is enabled.

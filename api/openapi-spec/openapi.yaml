@@ -3,21 +3,21 @@ info:
   title: Kizen API
   version: 0.1.0
 servers:
-  - url: http://localhost:8080/api/v1
-    description: Local development
-  - url: /api/v1
-    description: Versioned API base path
+- url: http://localhost:8080/api/v1
+  description: Local development
+- url: /api/v1
+  description: Versioned API base path
 security:
-  - sessionCookie: []
+- sessionCookie: []
 tags:
-  - name: Health
-    description: Service readiness checks
-  - name: Workspaces
-    description: Client engagement workspaces and billing baselines
-  - name: Projects
-    description: Projects nested inside workspaces
-  - name: Tasks
-    description: Project tasks and lifecycle status transitions
+- name: Health
+  description: Service readiness checks
+- name: Workspaces
+  description: Client engagement workspaces and billing baselines
+- name: Projects
+  description: Projects nested inside workspaces
+- name: Tasks
+  description: Project tasks and lifecycle status transitions
 paths:
   /healthz:
     $ref: ./paths/health.yaml#/healthz
@@ -37,6 +37,18 @@ paths:
     $ref: ./paths/tasks.yaml#/item
   /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore:
     $ref: ./paths/tasks.yaml#/restore
+  /ws/{workspaceID}/p/{projectID}/labels:
+    $ref: ./paths/tasks.yaml#/labels
+  /ws/{workspaceID}/p/{projectID}/labels/{labelID}:
+    $ref: ./paths/tasks.yaml#/label
+  /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/move:
+    $ref: ./paths/tasks.yaml#/move
+  /board:
+    $ref: ./paths/tasks.yaml#/board
+  /board/{stintID}/heartbeat:
+    $ref: ./paths/tasks.yaml#/heartbeat
+  /board/{stintID}/stop:
+    $ref: ./paths/tasks.yaml#/stop
 components:
   securitySchemes:
     sessionCookie:
@@ -84,7 +96,17 @@ components:
       $ref: ./components/schemas/tasks.yaml#/TaskStatus
     CreateTask:
       $ref: ./components/schemas/tasks.yaml#/CreateTask
-    SetTaskStatus:
-      $ref: ./components/schemas/tasks.yaml#/SetTaskStatus
     Task:
       $ref: ./components/schemas/tasks.yaml#/Task
+    TaskPriority:
+      $ref: ./components/schemas/tasks.yaml#/TaskPriority
+    UpdateTaskDetails:
+      $ref: ./components/schemas/tasks.yaml#/UpdateTaskDetails
+    LabelName:
+      $ref: ./components/schemas/tasks.yaml#/LabelName
+    ProjectLabel:
+      $ref: ./components/schemas/tasks.yaml#/ProjectLabel
+    MoveTask:
+      $ref: ./components/schemas/tasks.yaml#/MoveTask
+    BoardState:
+      $ref: ./components/schemas/tasks.yaml#/BoardState

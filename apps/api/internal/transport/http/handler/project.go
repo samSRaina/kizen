@@ -15,11 +15,11 @@ type ProjectHandler struct {
 	service domain.UseCases
 }
 
-func NewProjectHandler(service domain.UseCases) ProjectHandler {
-	return ProjectHandler{service: service}
+func NewProjectHandler(service domain.UseCases) *ProjectHandler {
+	return &ProjectHandler{service: service}
 }
 
-func (h ProjectHandler) CreateProject(ctx context.Context, req openapi.CreateProjectRequestObject) (openapi.CreateProjectResponseObject, error) {
+func (h *ProjectHandler) CreateProject(ctx context.Context, req openapi.CreateProjectRequestObject) (openapi.CreateProjectResponseObject, error) {
 	principal, ok := middleware.PrincipalFromContext(ctx)
 	if !ok {
 		return openapi.CreateProject401ApplicationProblemPlusJSONResponse{
@@ -47,7 +47,7 @@ func (h ProjectHandler) CreateProject(ctx context.Context, req openapi.CreatePro
 	return openapi.CreateProject201JSONResponse(projectToResponse(value)), nil
 }
 
-func (h ProjectHandler) ListProjects(ctx context.Context, req openapi.ListProjectsRequestObject) (openapi.ListProjectsResponseObject, error) {
+func (h *ProjectHandler) ListProjects(ctx context.Context, req openapi.ListProjectsRequestObject) (openapi.ListProjectsResponseObject, error) {
 	principal, ok := middleware.PrincipalFromContext(ctx)
 	if !ok {
 		return openapi.ListProjects401ApplicationProblemPlusJSONResponse{
@@ -71,7 +71,7 @@ func (h ProjectHandler) ListProjects(ctx context.Context, req openapi.ListProjec
 	return items, nil
 }
 
-func (h ProjectHandler) ArchiveProject(ctx context.Context, req openapi.ArchiveProjectRequestObject) (openapi.ArchiveProjectResponseObject, error) {
+func (h *ProjectHandler) ArchiveProject(ctx context.Context, req openapi.ArchiveProjectRequestObject) (openapi.ArchiveProjectResponseObject, error) {
 	principal, ok := middleware.PrincipalFromContext(ctx)
 	if !ok {
 		return openapi.ArchiveProject401ApplicationProblemPlusJSONResponse{
@@ -79,7 +79,10 @@ func (h ProjectHandler) ArchiveProject(ctx context.Context, req openapi.ArchiveP
 		}, nil
 	}
 	scope := domain.Scope{OwnerID: principal.UserID, WorkspaceID: req.WorkspaceID}
-	err := h.service.Archive(ctx, scope, req.ProjectID, nil)
+	err := h.service.Archive(ctx, scope, req.ProjectID, req.Params.ConfirmedStintId)
+	if errors.Is(err, domain.ErrStintConflict) {
+		return openapi.ArchiveProject409ApplicationProblemPlusJSONResponse(httpx.Details(409, domain.ErrStintConflict.Error())), nil
+	}
 	if errors.Is(err, domain.ErrNotFound) {
 		return openapi.ArchiveProject404ApplicationProblemPlusJSONResponse{
 			Problem404ApplicationProblemPlusJSONResponse: httpx.NotFound("project not found"),
@@ -103,7 +106,7 @@ func projectToResponse(value domain.Project) openapi.Project {
 
 // Deferred until GetProject is enabled.
 //
-// func (h ProjectHandler) GetProject(ctx context.Context, req openapi.GetProjectRequestObject) (openapi.GetProjectResponseObject, error) {
+// func (h *ProjectHandler) GetProject(ctx context.Context, req openapi.GetProjectRequestObject) (openapi.GetProjectResponseObject, error) {
 // 	principal, ok := middleware.PrincipalFromContext(ctx)
 // 	if !ok {
 // 		return openapi.GetProject401ApplicationProblemPlusJSONResponse{

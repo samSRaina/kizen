@@ -65,19 +65,43 @@ func run(ctx context.Context, logger *slog.Logger) error {
 
 	workspaces := service.NewWorkspaceService(postgres.NewWorkspaceRepository(pool))
 	projects := service.NewService(postgres.NewRepository(pool))
+	tasks := postgres.NewTaskRepository(pool)
 
 	router, err := httptransport.NewRouter(httptransport.RouterConfig{
 		Logger:      logger,
 		WebOrigin:   trustedOrigin,
 		RequireAuth: middleware.NewAuthentication(auth, logger.With("component", "authentication")).Require,
-		Server:      httptransport.NewServer(workspaces, projects, func(ctx context.Context) error { return pingDatabase(ctx, pool.Ping) }),
+		Server:      httptransport.NewServer(workspaces, projects, service.NewTaskService(tasks), func(ctx context.Context) error { return pingDatabase(ctx, pool.Ping) }),
 	})
 
 	if err != nil {
 		return fmt.Errorf("configure router: %w", err)
 	}
 
-	return serve(ctx, router, logger)
+	workerCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(15 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-workerCtx.Done():
+				return
+			case <-ticker.C:
+				sweep, stop := context.WithTimeout(workerCtx, 10*time.Second)
+				err := tasks.Expire(sweep)
+				stop()
+				if err != nil && workerCtx.Err() == nil {
+					logger.ErrorContext(workerCtx, "expire inactive stints", "error", err)
+				}
+			}
+		}
+	}()
+	err = serve(ctx, router, logger)
+	cancel()
+	<-done
+	return err
 }
 
 func pingDatabase(ctx context.Context, ping func(context.Context) error) error {

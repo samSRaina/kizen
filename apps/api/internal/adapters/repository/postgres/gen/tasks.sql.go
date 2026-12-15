@@ -11,90 +11,161 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createTask = `-- name: CreateTask :one
-INSERT INTO tasks (project_id, title, status)
-SELECT p.id, $1::text, $2::text
-FROM projects p JOIN workspaces w ON w.id = p.workspace_id
-WHERE w.id = $3 AND w.owner_id = $4 AND p.id = $5
-RETURNING id, project_id, title, status, created_at, deleted_at
+const attachLabels = `-- name: AttachLabels :execrows
+INSERT INTO task_labels(project_id,task_id,label_id)
+SELECT l.project_id,$2,l.id FROM labels l WHERE l.project_id=$1 AND l.id=ANY($3::uuid[])
 `
 
-type CreateTaskParams struct {
-	Title       string
-	Status      string
-	WorkspaceID pgtype.UUID
-	OwnerID     string
-	ProjectID   pgtype.UUID
+type AttachLabelsParams struct {
+	ProjectID pgtype.UUID
+	TaskID    pgtype.UUID
+	Ids       []pgtype.UUID
 }
 
-func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
-	row := q.db.QueryRow(ctx, createTask,
-		arg.Title,
-		arg.Status,
-		arg.WorkspaceID,
-		arg.OwnerID,
-		arg.ProjectID,
-	)
-	var i Task
-	err := row.Scan(
-		&i.ID,
-		&i.ProjectID,
-		&i.Title,
-		&i.Status,
-		&i.CreatedAt,
-		&i.DeletedAt,
-	)
-	return i, err
-}
-
-const deleteTask = `-- name: DeleteTask :execrows
-UPDATE tasks t SET deleted_at = COALESCE(t.deleted_at, now())
-FROM projects p JOIN workspaces w ON w.id = p.workspace_id
-WHERE w.id = $1 AND w.owner_id = $2 AND p.id = $3
-  AND t.project_id = p.id AND t.id = $4
-`
-
-type DeleteTaskParams struct {
-	WorkspaceID pgtype.UUID
-	OwnerID     string
-	ProjectID   pgtype.UUID
-	TaskID      pgtype.UUID
-}
-
-func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteTask,
-		arg.WorkspaceID,
-		arg.OwnerID,
-		arg.ProjectID,
-		arg.TaskID,
-	)
+func (q *Queries) AttachLabels(ctx context.Context, arg AttachLabelsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, attachLabels, arg.ProjectID, arg.TaskID, arg.Ids)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
 }
 
-const getTask = `-- name: GetTask :one
-SELECT t.id, t.project_id, t.title, t.status, t.created_at, t.deleted_at FROM tasks t
-JOIN projects p ON p.id = t.project_id
-JOIN workspaces w ON w.id = p.workspace_id
-WHERE w.id = $1 AND w.owner_id = $2 AND p.id = $3
-  AND t.id = $4 AND t.deleted_at IS NULL
+const bumpBoard = `-- name: BumpBoard :exec
+UPDATE boards SET revision=revision+1 WHERE owner_id=$1
 `
 
-type GetTaskParams struct {
-	WorkspaceID pgtype.UUID
-	OwnerID     string
-	ProjectID   pgtype.UUID
-	TaskID      pgtype.UUID
+func (q *Queries) BumpBoard(ctx context.Context, ownerID string) error {
+	_, err := q.db.Exec(ctx, bumpBoard, ownerID)
+	return err
 }
 
-func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) (Task, error) {
-	row := q.db.QueryRow(ctx, getTask,
-		arg.WorkspaceID,
-		arg.OwnerID,
+const clearLabels = `-- name: ClearLabels :exec
+DELETE FROM task_labels WHERE project_id=$1 AND task_id=$2
+`
+
+type ClearLabelsParams struct {
+	ProjectID pgtype.UUID
+	TaskID    pgtype.UUID
+}
+
+func (q *Queries) ClearLabels(ctx context.Context, arg ClearLabelsParams) error {
+	_, err := q.db.Exec(ctx, clearLabels, arg.ProjectID, arg.TaskID)
+	return err
+}
+
+const columnGap = `-- name: ColumnGap :one
+SELECT dest.position AS upper_pos, COALESCE((
+    SELECT prev.position FROM tasks prev
+    WHERE prev.project_id=dest.project_id AND prev.status=dest.status
+      AND prev.deleted_at IS NULL AND prev.id<>$1
+      AND prev.position<dest.position
+    ORDER BY prev.position DESC LIMIT 1
+),0)::bigint AS lower_pos
+FROM tasks dest WHERE dest.project_id=$2 AND dest.status=$3
+AND dest.id=$4 AND dest.deleted_at IS NULL
+`
+
+type ColumnGapParams struct {
+	MovingID  pgtype.UUID
+	ProjectID pgtype.UUID
+	Status    string
+	BeforeID  pgtype.UUID
+}
+
+type ColumnGapRow struct {
+	UpperPos int64
+	LowerPos int64
+}
+
+func (q *Queries) ColumnGap(ctx context.Context, arg ColumnGapParams) (ColumnGapRow, error) {
+	row := q.db.QueryRow(ctx, columnGap,
+		arg.MovingID,
 		arg.ProjectID,
-		arg.TaskID,
+		arg.Status,
+		arg.BeforeID,
+	)
+	var i ColumnGapRow
+	err := row.Scan(&i.UpperPos, &i.LowerPos)
+	return i, err
+}
+
+const columnHead = `-- name: ColumnHead :one
+SELECT id FROM tasks WHERE project_id=$1 AND status=$2 AND deleted_at IS NULL
+ORDER BY position,id LIMIT 1
+`
+
+type ColumnHeadParams struct {
+	ProjectID pgtype.UUID
+	Status    string
+}
+
+func (q *Queries) ColumnHead(ctx context.Context, arg ColumnHeadParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, columnHead, arg.ProjectID, arg.Status)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const columnTail = `-- name: ColumnTail :one
+SELECT COALESCE(max(position),0)::bigint FROM tasks
+WHERE project_id=$1 AND status=$2 AND deleted_at IS NULL AND id<>$3
+`
+
+type ColumnTailParams struct {
+	ProjectID pgtype.UUID
+	Status    string
+	ID        pgtype.UUID
+}
+
+func (q *Queries) ColumnTail(ctx context.Context, arg ColumnTailParams) (int64, error) {
+	row := q.db.QueryRow(ctx, columnTail, arg.ProjectID, arg.Status, arg.ID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const createLabel = `-- name: CreateLabel :one
+INSERT INTO labels(project_id,name) VALUES($1,$2) RETURNING id, project_id, name
+`
+
+type CreateLabelParams struct {
+	ProjectID pgtype.UUID
+	Name      string
+}
+
+func (q *Queries) CreateLabel(ctx context.Context, arg CreateLabelParams) (Label, error) {
+	row := q.db.QueryRow(ctx, createLabel, arg.ProjectID, arg.Name)
+	var i Label
+	err := row.Scan(&i.ID, &i.ProjectID, &i.Name)
+	return i, err
+}
+
+const createTask = `-- name: CreateTask :one
+INSERT INTO tasks(project_id,title,description,status,priority,start_date,target_date,position)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, project_id, title, status, created_at, deleted_at, description, priority, start_date, target_date, position
+`
+
+type CreateTaskParams struct {
+	ProjectID   pgtype.UUID
+	Title       string
+	Description string
+	Status      string
+	Priority    *string
+	StartDate   pgtype.Date
+	TargetDate  pgtype.Date
+	Position    int64
+}
+
+func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
+	row := q.db.QueryRow(ctx, createTask,
+		arg.ProjectID,
+		arg.Title,
+		arg.Description,
+		arg.Status,
+		arg.Priority,
+		arg.StartDate,
+		arg.TargetDate,
+		arg.Position,
 	)
 	var i Task
 	err := row.Scan(
@@ -104,47 +175,138 @@ func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) (Task, error) 
 		&i.Status,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.Description,
+		&i.Priority,
+		&i.StartDate,
+		&i.TargetDate,
+		&i.Position,
 	)
 	return i, err
 }
 
-const listTasks = `-- name: ListTasks :many
-SELECT t.id, t.project_id, t.title, t.status, t.created_at, t.deleted_at FROM tasks t
-JOIN projects p ON p.id = t.project_id
-JOIN workspaces w ON w.id = p.workspace_id
-WHERE w.id = $1 AND w.owner_id = $2 AND p.id = $3
-  AND (t.deleted_at IS NOT NULL) = $4::boolean
-ORDER BY t.created_at DESC, t.id DESC
+const deleteLabel = `-- name: DeleteLabel :execrows
+DELETE FROM labels WHERE project_id=$1 AND id=$2
 `
 
-type ListTasksParams struct {
-	WorkspaceID pgtype.UUID
-	OwnerID     string
-	ProjectID   pgtype.UUID
-	Deleted     bool
+type DeleteLabelParams struct {
+	ProjectID pgtype.UUID
+	ID        pgtype.UUID
 }
 
-func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]Task, error) {
-	rows, err := q.db.Query(ctx, listTasks,
-		arg.WorkspaceID,
-		arg.OwnerID,
-		arg.ProjectID,
-		arg.Deleted,
+func (q *Queries) DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteLabel, arg.ProjectID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const ensureBoard = `-- name: EnsureBoard :exec
+INSERT INTO boards(owner_id) VALUES($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) EnsureBoard(ctx context.Context, ownerID string) error {
+	_, err := q.db.Exec(ctx, ensureBoard, ownerID)
+	return err
+}
+
+const getTask = `-- name: GetTask :one
+SELECT t.id, t.project_id, t.title, t.status, t.created_at, t.deleted_at, t.description, t.priority, t.start_date, t.target_date, t.position, ARRAY(SELECT l.label_id FROM task_labels l WHERE l.project_id=t.project_id AND l.task_id=t.id ORDER BY l.label_id)::uuid[] AS labels
+FROM tasks t WHERE t.project_id=$1 AND t.id=$2
+`
+
+type GetTaskParams struct {
+	ProjectID pgtype.UUID
+	ID        pgtype.UUID
+}
+
+type GetTaskRow struct {
+	Task   Task
+	Labels []pgtype.UUID
+}
+
+func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) (GetTaskRow, error) {
+	row := q.db.QueryRow(ctx, getTask, arg.ProjectID, arg.ID)
+	var i GetTaskRow
+	err := row.Scan(
+		&i.Task.ID,
+		&i.Task.ProjectID,
+		&i.Task.Title,
+		&i.Task.Status,
+		&i.Task.CreatedAt,
+		&i.Task.DeletedAt,
+		&i.Task.Description,
+		&i.Task.Priority,
+		&i.Task.StartDate,
+		&i.Task.TargetDate,
+		&i.Task.Position,
+		&i.Labels,
 	)
+	return i, err
+}
+
+const listLabels = `-- name: ListLabels :many
+SELECT id, project_id, name FROM labels WHERE project_id=$1 ORDER BY name,id
+`
+
+func (q *Queries) ListLabels(ctx context.Context, projectID pgtype.UUID) ([]Label, error) {
+	rows, err := q.db.Query(ctx, listLabels, projectID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Task{}
+	items := []Label{}
 	for rows.Next() {
-		var i Task
+		var i Label
+		if err := rows.Scan(&i.ID, &i.ProjectID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTasks = `-- name: ListTasks :many
+SELECT t.id, t.project_id, t.title, t.status, t.created_at, t.deleted_at, t.description, t.priority, t.start_date, t.target_date, t.position, ARRAY(SELECT l.label_id FROM task_labels l WHERE l.project_id=t.project_id AND l.task_id=t.id ORDER BY l.label_id)::uuid[] AS labels
+FROM tasks t WHERE t.project_id=$1 AND (t.deleted_at IS NOT NULL)=$2::boolean
+ORDER BY t.status,t.position,t.id
+`
+
+type ListTasksParams struct {
+	ProjectID pgtype.UUID
+	Deleted   bool
+}
+
+type ListTasksRow struct {
+	Task   Task
+	Labels []pgtype.UUID
+}
+
+func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTasksRow, error) {
+	rows, err := q.db.Query(ctx, listTasks, arg.ProjectID, arg.Deleted)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTasksRow{}
+	for rows.Next() {
+		var i ListTasksRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.ProjectID,
-			&i.Title,
-			&i.Status,
-			&i.CreatedAt,
-			&i.DeletedAt,
+			&i.Task.ID,
+			&i.Task.ProjectID,
+			&i.Task.Title,
+			&i.Task.Status,
+			&i.Task.CreatedAt,
+			&i.Task.DeletedAt,
+			&i.Task.Description,
+			&i.Task.Priority,
+			&i.Task.StartDate,
+			&i.Task.TargetDate,
+			&i.Task.Position,
+			&i.Labels,
 		); err != nil {
 			return nil, err
 		}
@@ -156,63 +318,83 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]Task, e
 	return items, nil
 }
 
-const restoreTask = `-- name: RestoreTask :one
-UPDATE tasks t SET deleted_at = NULL
-FROM projects p JOIN workspaces w ON w.id = p.workspace_id
-WHERE w.id = $1 AND w.owner_id = $2 AND p.id = $3
-  AND t.project_id = p.id AND t.id = $4
-RETURNING t.id, t.project_id, t.title, t.status, t.created_at, t.deleted_at
+const lockBoard = `-- name: LockBoard :one
+SELECT revision FROM boards WHERE owner_id=$1 FOR UPDATE
 `
 
-type RestoreTaskParams struct {
-	WorkspaceID pgtype.UUID
-	OwnerID     string
-	ProjectID   pgtype.UUID
-	TaskID      pgtype.UUID
+func (q *Queries) LockBoard(ctx context.Context, ownerID string) (int64, error) {
+	row := q.db.QueryRow(ctx, lockBoard, ownerID)
+	var revision int64
+	err := row.Scan(&revision)
+	return revision, err
 }
 
-func (q *Queries) RestoreTask(ctx context.Context, arg RestoreTaskParams) (Task, error) {
-	row := q.db.QueryRow(ctx, restoreTask,
-		arg.WorkspaceID,
-		arg.OwnerID,
-		arg.ProjectID,
-		arg.TaskID,
-	)
-	var i Task
-	err := row.Scan(
-		&i.ID,
-		&i.ProjectID,
-		&i.Title,
-		&i.Status,
-		&i.CreatedAt,
-		&i.DeletedAt,
-	)
+const reindexColumn = `-- name: ReindexColumn :exec
+WITH ranked AS (
+ SELECT t.id,row_number() OVER (ORDER BY t.position,t.id) AS n FROM tasks t
+ WHERE t.project_id=$1 AND t.status=$2 AND t.deleted_at IS NULL AND t.id<>$3
+)
+UPDATE tasks SET position=ranked.n*1024 FROM ranked WHERE tasks.id=ranked.id
+`
+
+type ReindexColumnParams struct {
+	ProjectID pgtype.UUID
+	Status    string
+	ID        pgtype.UUID
+}
+
+func (q *Queries) ReindexColumn(ctx context.Context, arg ReindexColumnParams) error {
+	_, err := q.db.Exec(ctx, reindexColumn, arg.ProjectID, arg.Status, arg.ID)
+	return err
+}
+
+const renameLabel = `-- name: RenameLabel :one
+UPDATE labels SET name=$3 WHERE project_id=$1 AND id=$2 RETURNING id, project_id, name
+`
+
+type RenameLabelParams struct {
+	ProjectID pgtype.UUID
+	ID        pgtype.UUID
+	Name      string
+}
+
+func (q *Queries) RenameLabel(ctx context.Context, arg RenameLabelParams) (Label, error) {
+	row := q.db.QueryRow(ctx, renameLabel, arg.ProjectID, arg.ID, arg.Name)
+	var i Label
+	err := row.Scan(&i.ID, &i.ProjectID, &i.Name)
 	return i, err
 }
 
-const setTaskStatus = `-- name: SetTaskStatus :one
-UPDATE tasks t SET status = $1
-FROM projects p JOIN workspaces w ON w.id = p.workspace_id
-WHERE w.id = $2 AND w.owner_id = $3 AND p.id = $4
-  AND t.project_id = p.id AND t.id = $5 AND t.deleted_at IS NULL
-RETURNING t.id, t.project_id, t.title, t.status, t.created_at, t.deleted_at
+const saveTask = `-- name: SaveTask :one
+UPDATE tasks SET title=$3,description=$4,status=$5,priority=$6,start_date=$7,target_date=$8,position=$9,deleted_at=$10
+WHERE project_id=$1 AND id=$2 RETURNING id, project_id, title, status, created_at, deleted_at, description, priority, start_date, target_date, position
 `
 
-type SetTaskStatusParams struct {
+type SaveTaskParams struct {
+	ProjectID   pgtype.UUID
+	ID          pgtype.UUID
+	Title       string
+	Description string
 	Status      string
-	WorkspaceID pgtype.UUID
-	OwnerID     string
-	ProjectID   pgtype.UUID
-	TaskID      pgtype.UUID
+	Priority    *string
+	StartDate   pgtype.Date
+	TargetDate  pgtype.Date
+	Position    int64
+	DeletedAt   pgtype.Timestamptz
 }
 
-func (q *Queries) SetTaskStatus(ctx context.Context, arg SetTaskStatusParams) (Task, error) {
-	row := q.db.QueryRow(ctx, setTaskStatus,
-		arg.Status,
-		arg.WorkspaceID,
-		arg.OwnerID,
+func (q *Queries) SaveTask(ctx context.Context, arg SaveTaskParams) (Task, error) {
+	row := q.db.QueryRow(ctx, saveTask,
 		arg.ProjectID,
-		arg.TaskID,
+		arg.ID,
+		arg.Title,
+		arg.Description,
+		arg.Status,
+		arg.Priority,
+		arg.StartDate,
+		arg.TargetDate,
+		arg.Position,
+		arg.DeletedAt,
 	)
 	var i Task
 	err := row.Scan(
@@ -222,6 +404,29 @@ func (q *Queries) SetTaskStatus(ctx context.Context, arg SetTaskStatusParams) (T
 		&i.Status,
 		&i.CreatedAt,
 		&i.DeletedAt,
+		&i.Description,
+		&i.Priority,
+		&i.StartDate,
+		&i.TargetDate,
+		&i.Position,
 	)
 	return i, err
+}
+
+const taskParent = `-- name: TaskParent :one
+SELECT p.archived_at FROM projects p JOIN workspaces w ON w.id=p.workspace_id
+WHERE w.owner_id=$1 AND w.id=$2 AND p.id=$3 FOR SHARE OF p,w
+`
+
+type TaskParentParams struct {
+	OwnerID     string
+	WorkspaceID pgtype.UUID
+	ProjectID   pgtype.UUID
+}
+
+func (q *Queries) TaskParent(ctx context.Context, arg TaskParentParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, taskParent, arg.OwnerID, arg.WorkspaceID, arg.ProjectID)
+	var archived_at pgtype.Timestamptz
+	err := row.Scan(&archived_at)
+	return archived_at, err
 }
