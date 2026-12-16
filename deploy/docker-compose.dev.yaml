@@ -4,9 +4,9 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     environment:
-      POSTGRES_DB: "${POSTGRES_DB:?err}"
-      POSTGRES_USER: "${POSTGRES_USER:?err}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?err}"
+      PGDATABASE: "${PGDATABASE:?err}"
+      PGUSER: "${PGUSER:?err}"
+      PGPASSWORD: "${PGPASSWORD:?err}"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -51,9 +51,9 @@ services:
       TRUSTED_ORIGIN: "${TRUSTED_ORIGIN:?err}"
       PGHOST: postgres
       PGPORT: "5432"
-      PGDATABASE: "${POSTGRES_DB:?err}"
-      PGUSER: "${POSTGRES_USER:?err}"
-      PGPASSWORD: "${POSTGRES_PASSWORD:?err}"
+      PGDATABASE: "${PGDATABASE:?err}"
+      PGUSER: "${PGUSER:?err}"
+      PGPASSWORD: "${PGPASSWORD:?err}"
       PGSSLMODE: disable
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
