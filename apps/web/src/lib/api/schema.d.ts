@@ -93,14 +93,15 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Get a project by ID */
+        /** Get an active or archived project by ID */
         get: operations["getProject"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit an active project */
+        patch: operations["updateProject"];
         trace?: never;
     };
     "/ws/{workspaceID}/p/{projectID}/archive": {
@@ -119,6 +120,28 @@ export interface paths {
         put?: never;
         /** Archive a project */
         post: operations["archiveProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ws/{workspaceID}/p/{projectID}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived project without restarting work */
+        post: operations["restoreProject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -368,6 +391,11 @@ export interface components {
             name: string;
             description?: string | null;
         };
+        /** @description Omitted fields stay unchanged. Set description to null to clear it. */
+        UpdateProject: {
+            name?: string;
+            description?: string | null;
+        };
         Project: {
             id: components["schemas"]["UUID"];
             workspace_id: components["schemas"]["UUID"];
@@ -375,6 +403,8 @@ export interface components {
             description: string | null;
             /** Format: date-time */
             created_at: string;
+            /** Format: date-time */
+            archived_at: string | null;
         };
         /** @enum {string} */
         TaskStatus: "backlog" | "todo" | "inprogress" | "canceled" | "done";
@@ -687,7 +717,10 @@ export interface operations {
     };
     listProjects: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description True returns only archived projects. Defaults to active projects. */
+                archived?: boolean;
+            };
             header?: never;
             path: {
                 /** @description Workspace UUID */
@@ -706,6 +739,7 @@ export interface operations {
                     "application/json": components["schemas"]["Project"][];
                 };
             };
+            400: components["responses"]["Problem400"];
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
@@ -771,9 +805,56 @@ export interface operations {
                     "application/json": components["schemas"]["Project"];
                 };
             };
+            400: components["responses"]["Problem400"];
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProject"];
+            };
+        };
+        responses: {
+            /** @description Updated project */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description Project is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
             500: components["responses"]["Problem500"];
             502: components["responses"]["Problem502"];
         };
@@ -801,6 +882,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["Problem400"];
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
@@ -813,6 +895,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    restoreProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Project is active */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
             500: components["responses"]["Problem500"];
             502: components["responses"]["Problem502"];
         };

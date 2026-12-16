@@ -14,6 +14,7 @@ export type CreateWorkspaceRequest = components["schemas"]["CreateWorkspace"];
 
 export type Project = components["schemas"]["Project"];
 export type CreateProjectRequest = components["schemas"]["CreateProject"];
+export type UpdateProjectRequest = components["schemas"]["UpdateProject"];
 
 export type TaskStatus = components["schemas"]["TaskStatus"];
 export type TaskPriority = components["schemas"]["TaskPriority"];

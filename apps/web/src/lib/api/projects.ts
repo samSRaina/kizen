@@ -4,43 +4,48 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import type { CreateProjectRequest, Project } from "#/lib/types";
+import type {
+	CreateProjectRequest,
+	Project,
+	UpdateProjectRequest,
+} from "#/lib/types";
 import { ApiError, apiFetch } from "./client";
 import { queryKeys } from "./query-keys";
 
-export async function fetchProjects(
-	workspaceId: string,
-	signal?: AbortSignal,
-): Promise<Project[]> {
-	return apiFetch<Project[]>(`/ws/${encodeURIComponent(workspaceId)}/p`, {
-		signal,
-	});
+function projectPath(workspaceId: string, projectId: string): string {
+	return `/ws/${encodeURIComponent(workspaceId)}/p/${encodeURIComponent(projectId)}`;
 }
 
-// GetProject (/ws/{workspaceID}/p/{projectID}) is deferred in the backend router,
-// so derive a single project directly from the workspace project collection.
+export async function fetchProjects(
+	workspaceId: string,
+	archived = false,
+	signal?: AbortSignal,
+): Promise<Project[]> {
+	const query = archived ? "?archived=true" : "";
+	return apiFetch<Project[]>(
+		`/ws/${encodeURIComponent(workspaceId)}/p${query}`,
+		{ signal },
+	);
+}
+
 export async function fetchProject(
 	workspaceId: string,
 	projectId: string,
 	signal?: AbortSignal,
 ): Promise<Project> {
-	const projects = await fetchProjects(workspaceId, signal);
-	const found = projects.find((project) => project.id === projectId);
-	if (!found) {
-		throw new ApiError(404, "Project not found.");
-	}
-	return found;
+	return apiFetch<Project>(projectPath(workspaceId, projectId), { signal });
 }
 
 export function useProjectsQuery(
 	workspaceId: string | null | undefined,
+	archived = false,
 	options?: Omit<UseQueryOptions<Project[], Error>, "queryKey" | "queryFn">,
 ) {
 	return useQuery({
-		queryKey: queryKeys.projects.list(workspaceId || ""),
+		queryKey: queryKeys.projects.list(workspaceId || "", archived),
 		queryFn: ({ signal }) => {
 			if (!workspaceId) throw new Error("Workspace ID is required");
-			return fetchProjects(workspaceId, signal);
+			return fetchProjects(workspaceId, archived, signal);
 		},
 		enabled: Boolean(workspaceId),
 		retry: (count, error) =>
@@ -59,30 +64,23 @@ export function useProjectQuery(
 
 	return useQuery({
 		queryKey: queryKeys.projects.detail(workspaceId || "", projectId || ""),
-		queryFn: async ({ signal }) => {
+		queryFn: ({ signal }) => {
 			if (!workspaceId || !projectId) {
 				throw new Error("Workspace ID and Project ID are required");
 			}
-			const listKey = queryKeys.projects.list(workspaceId);
-			const cachedProjects =
-				queryClient.getQueryData<Project[]>(listKey) ??
-				(await queryClient.fetchQuery<Project[]>({
-					queryKey: listKey,
-					queryFn: () => fetchProjects(workspaceId, signal),
-					staleTime: 1000 * 60 * 2,
-				})) ??
-				[];
-			const found = cachedProjects.find((project) => project.id === projectId);
-			if (!found) {
-				throw new ApiError(404, "Project not found.");
-			}
-			return found;
+			return fetchProject(workspaceId, projectId, signal);
 		},
 		initialData: () => {
 			if (!workspaceId || !projectId) return undefined;
-			return queryClient
-				.getQueryData<Project[]>(queryKeys.projects.list(workspaceId))
-				?.find((project) => project.id === projectId);
+			for (const archived of [false, true]) {
+				const match = queryClient
+					.getQueryData<Project[]>(
+						queryKeys.projects.list(workspaceId, archived),
+					)
+					?.find((project) => project.id === projectId);
+				if (match) return match;
+			}
+			return undefined;
 		},
 		enabled: Boolean(workspaceId && projectId),
 		retry: (count, error) =>
@@ -103,15 +101,46 @@ export function useCreateProjectMutation(workspaceId: string) {
 			}),
 		onSuccess: (newProject) => {
 			queryClient.setQueryData<Project[]>(
-				queryKeys.projects.list(workspaceId),
-				(old) => (old ? [...old, newProject] : [newProject]),
+				queryKeys.projects.list(workspaceId, false),
+				(old) => (old ? [newProject, ...old] : [newProject]),
 			);
 			queryClient.setQueryData<Project>(
 				queryKeys.projects.detail(workspaceId, newProject.id),
 				newProject,
 			);
 			void queryClient.invalidateQueries({
-				queryKey: queryKeys.projects.list(workspaceId),
+				queryKey: queryKeys.projects.lists(workspaceId),
+			});
+		},
+	});
+}
+
+export function useUpdateProjectMutation(
+	workspaceId: string,
+	projectId: string,
+) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (data: UpdateProjectRequest) =>
+			apiFetch<Project>(projectPath(workspaceId, projectId), {
+				method: "PATCH",
+				body: JSON.stringify(data),
+			}),
+		onSuccess: (updated) => {
+			queryClient.setQueryData<Project>(
+				queryKeys.projects.detail(workspaceId, projectId),
+				updated,
+			);
+			queryClient.setQueryData<Project[]>(
+				queryKeys.projects.list(workspaceId, false),
+				(old) =>
+					old?.map((project) =>
+						project.id === updated.id ? updated : project,
+					),
+			);
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.projects.lists(workspaceId),
 			});
 		},
 	});
@@ -131,24 +160,56 @@ export function useArchiveProjectMutation(workspaceId: string) {
 				? `?confirmed_stint_id=${encodeURIComponent(confirmedStintId)}`
 				: "";
 			return apiFetch<void>(
-				`/ws/${encodeURIComponent(workspaceId)}/p/${encodeURIComponent(projectId)}/archive${params}`,
-				{
-					method: "POST",
-				},
+				`${projectPath(workspaceId, projectId)}/archive${params}`,
+				{ method: "POST" },
 			);
 		},
 		onSuccess: (_, input) => {
 			const projectId = typeof input === "string" ? input : input.projectId;
-			queryClient.removeQueries({
-				queryKey: queryKeys.projects.detail(workspaceId, projectId),
-			});
 			queryClient.setQueryData<Project[]>(
-				queryKeys.projects.list(workspaceId),
+				queryKeys.projects.list(workspaceId, false),
 				(old) => old?.filter((p) => p.id !== projectId),
 			);
 			void Promise.all([
 				queryClient.invalidateQueries({
-					queryKey: queryKeys.projects.list(workspaceId),
+					queryKey: queryKeys.projects.detail(workspaceId, projectId),
+				}),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.projects.lists(workspaceId),
+				}),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.tasks.lists(),
+				}),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.board.state(),
+				}),
+			]);
+		},
+	});
+}
+
+export function useRestoreProjectMutation(workspaceId: string) {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (projectId: string) =>
+			apiFetch<void>(`${projectPath(workspaceId, projectId)}/restore`, {
+				method: "POST",
+			}),
+		onSuccess: (_, projectId) => {
+			queryClient.setQueryData<Project[]>(
+				queryKeys.projects.list(workspaceId, true),
+				(old) => old?.filter((p) => p.id !== projectId),
+			);
+			void Promise.all([
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.projects.detail(workspaceId, projectId),
+				}),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.projects.lists(workspaceId),
+				}),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.tasks.lists(),
 				}),
 				queryClient.invalidateQueries({
 					queryKey: queryKeys.board.state(),

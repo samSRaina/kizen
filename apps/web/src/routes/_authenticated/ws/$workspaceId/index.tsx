@@ -1,30 +1,23 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Archive, Box, Plus } from "lucide-react";
+import { Archive, Box, Plus, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import {
+	ArchiveProjectModal,
+	useArchiveProjectFlow,
+} from "#/components/modals/archive-project-modal";
 import { CreateProjectModal } from "#/components/modals/create-project-modal";
 import { projectApiAvailable } from "#/lib/api/client";
 import {
-	useArchiveProjectMutation,
 	useProjectsQuery,
+	useRestoreProjectMutation,
 } from "#/lib/api/projects";
 import { useWorkspaceQuery } from "#/lib/api/workspaces";
+import { formatShortDate } from "#/lib/format";
 import type { Project } from "#/lib/types";
 
 export const Route = createFileRoute("/_authenticated/ws/$workspaceId/")({
 	component: WorkspaceDetailPage,
 });
-
-const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	day: "numeric",
-	year: "numeric",
-});
-
-function formatCreatedDate(isoDate: string): string {
-	const parsed = new Date(isoDate);
-	if (Number.isNaN(parsed.getTime())) return "—";
-	return DATE_FORMATTER.format(parsed);
-}
 
 const PROJECTS_SKELETON = (
 	<div className="flex flex-col motion-safe:animate-pulse">
@@ -47,8 +40,9 @@ function WorkspaceDetailPage() {
 	const { workspaceId } = Route.useParams();
 	const navigate = useNavigate();
 	const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
-	const [archivingId, setArchivingId] = useState<string | null>(null);
-	const [archiveError, setArchiveError] = useState<string | null>(null);
+	const [showArchived, setShowArchived] = useState(false);
+	const [restoringId, setRestoringId] = useState<string | null>(null);
+	const [restoreError, setRestoreError] = useState<string | null>(null);
 
 	const {
 		data: workspace,
@@ -64,9 +58,19 @@ function WorkspaceDetailPage() {
 		isError: isProjectsError,
 		error: projectsError,
 		refetch: refetchProjects,
-	} = useProjectsQuery(projectApiAvailable ? workspaceId : null);
+	} = useProjectsQuery(projectApiAvailable ? workspaceId : null, showArchived);
 
-	const archiveProjectMutation = useArchiveProjectMutation(workspaceId);
+	const restoreProjectMutation = useRestoreProjectMutation(workspaceId);
+	const {
+		archivingId,
+		archiveError,
+		clearArchiveError,
+		pendingArchive,
+		setPendingArchive,
+		requestArchive,
+	} = useArchiveProjectFlow(workspaceId);
+
+	const activeError = archiveError ?? restoreError;
 
 	const handleSelectProject = (project: Project) => {
 		navigate({
@@ -75,22 +79,23 @@ function WorkspaceDetailPage() {
 				workspaceId,
 				projectId: project.id,
 			},
+			search: { tab: "tasks" },
 		});
 	};
 
-	const handleArchiveProject = async (project: Project) => {
-		setArchiveError(null);
-		setArchivingId(project.id);
+	const handleRestoreProject = async (project: Project) => {
+		setRestoreError(null);
+		setRestoringId(project.id);
 		try {
-			await archiveProjectMutation.mutateAsync(project.id);
+			await restoreProjectMutation.mutateAsync(project.id);
 		} catch (err) {
-			setArchiveError(
+			setRestoreError(
 				err instanceof Error
 					? err.message
-					: `Failed to archive ${project.name}.`,
+					: `Failed to restore ${project.name}.`,
 			);
 		} finally {
-			setArchivingId(null);
+			setRestoringId(null);
 		}
 	};
 
@@ -129,11 +134,56 @@ function WorkspaceDetailPage() {
 		<div className="h-full w-full flex flex-col overflow-hidden">
 			{/* Top Header Bar */}
 			<div className="h-11 px-4 sm:px-5 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-3 shrink-0">
-				<h1 className="text-[0.8125rem] leading-none font-medium text-[var(--color-text-heading)] truncate">
-					Projects
-				</h1>
+				<div className="flex items-center gap-3 min-w-0">
+					<h1 className="text-[0.8125rem] leading-none font-medium text-[var(--color-text-heading)] truncate">
+						Projects
+					</h1>
 
-				{projectApiAvailable ? (
+					{projectApiAvailable ? (
+						<div
+							role="tablist"
+							aria-label="Project list filter"
+							className="flex items-center gap-1.5"
+						>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={!showArchived}
+								onClick={() => {
+									setShowArchived(false);
+									clearArchiveError();
+									setRestoreError(null);
+								}}
+								className={`h-7 px-2.5 rounded-[6px] border text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)] ${
+									!showArchived
+										? "bg-[var(--color-bg-active)] border-[var(--color-border-subtle)] text-[var(--color-text-heading)]"
+										: "bg-[var(--color-bg-sunken)] border-[var(--color-border-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface)]"
+								}`}
+							>
+								Active
+							</button>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={showArchived}
+								onClick={() => {
+									setShowArchived(true);
+									clearArchiveError();
+									setRestoreError(null);
+								}}
+								className={`h-7 px-2.5 rounded-[6px] border text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)] ${
+									showArchived
+										? "bg-[var(--color-bg-active)] border-[var(--color-border-subtle)] text-[var(--color-text-heading)]"
+										: "bg-[var(--color-bg-sunken)] border-[var(--color-border-subtle)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface)]"
+								}`}
+							>
+								Archived
+							</button>
+						</div>
+					) : null}
+				</div>
+
+				{projectApiAvailable && !showArchived ? (
 					<button
 						type="button"
 						onClick={() => setIsCreateProjectOpen(true)}
@@ -145,16 +195,19 @@ function WorkspaceDetailPage() {
 				) : null}
 			</div>
 
-			{/* Archive Error Banner */}
-			{archiveError ? (
+			{/* Error Banner */}
+			{activeError ? (
 				<div
 					role="alert"
 					className="mx-4 sm:mx-5 mt-3 px-3 py-2 rounded-lg bg-[var(--color-danger-bg)] border border-[var(--color-danger-border)] text-[var(--color-danger-text)] text-xs flex items-center justify-between gap-2 shrink-0"
 				>
-					<span className="min-w-0 truncate">{archiveError}</span>
+					<span className="min-w-0 truncate">{activeError}</span>
 					<button
 						type="button"
-						onClick={() => setArchiveError(null)}
+						onClick={() => {
+							clearArchiveError();
+							setRestoreError(null);
+						}}
 						className="text-[0.6875rem] underline underline-offset-2 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 					>
 						Dismiss
@@ -165,8 +218,10 @@ function WorkspaceDetailPage() {
 			{/* Column Header Row */}
 			<div className="h-8 px-4 sm:px-5 border-b border-[var(--color-border-hairline)] flex items-center justify-between gap-3 text-[0.6875rem] font-medium text-[var(--color-text-muted)] shrink-0">
 				<span className="min-w-0 flex-1">Name</span>
-				<span className="w-24 sm:w-28 text-end shrink-0">Created</span>
-				<span className="w-16 sm:w-20 shrink-0" aria-hidden="true" />
+				<span className="w-24 sm:w-28 text-end shrink-0">
+					{showArchived ? "Archived" : "Created"}
+				</span>
+				<span className="w-20 sm:w-24 shrink-0" aria-hidden="true" />
 			</div>
 
 			{/* Scrollable Rows Body */}
@@ -191,10 +246,12 @@ function WorkspaceDetailPage() {
 				{!isProjectsLoading && !isProjectsError && projects.length === 0 ? (
 					<div className="m-4 sm:m-5 bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-8 text-center flex flex-col items-center gap-2">
 						<p className="text-[0.8125rem] font-medium text-[var(--color-text-body)]">
-							No projects yet
+							{showArchived ? "No archived projects" : "No projects yet"}
 						</p>
 						<p className="text-xs leading-[1.5] text-[var(--color-text-muted)] max-w-sm [text-wrap:pretty]">
-							Create a project to organize work inside {workspace.name}.
+							{showArchived
+								? `Archived projects in ${workspace.name} appear here and can be restored anytime.`
+								: `Create a project to organize work inside ${workspace.name}.`}
 						</p>
 					</div>
 				) : null}
@@ -203,6 +260,12 @@ function WorkspaceDetailPage() {
 					<ul className="divide-y divide-[var(--color-border-hairline)]">
 						{projects.map((project) => {
 							const isArchiving = archivingId === project.id;
+							const isRestoring = restoringId === project.id;
+							const dateText = formatShortDate(
+								showArchived
+									? (project.archived_at ?? project.created_at)
+									: project.created_at,
+							);
 							return (
 								<li
 									key={project.id}
@@ -234,26 +297,45 @@ function WorkspaceDetailPage() {
 									</button>
 
 									<span className="w-24 sm:w-28 text-end shrink-0 font-mono tabular-nums text-xs text-[var(--color-text-muted)]">
-										{formatCreatedDate(project.created_at)}
+										{dateText}
 									</span>
 
-									<div className="w-16 sm:w-20 flex justify-end shrink-0">
-										<button
-											type="button"
-											onClick={() => handleArchiveProject(project)}
-											disabled={isArchiving}
-											aria-label={`Archive ${project.name}`}
-											title="Archive project"
-											className="h-6 px-2 rounded-[5px] text-[0.6875rem] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
-										>
-											<Archive
-												className="w-3 h-3 shrink-0"
-												strokeWidth={1.75}
-											/>
-											<span className="hidden sm:inline">
-												{isArchiving ? "…" : "Archive"}
-											</span>
-										</button>
+									<div className="w-20 sm:w-24 flex justify-end shrink-0">
+										{showArchived ? (
+											<button
+												type="button"
+												onClick={() => void handleRestoreProject(project)}
+												disabled={isRestoring}
+												aria-label={`Restore ${project.name}`}
+												title="Restore project"
+												className="h-6 px-2 rounded-[5px] text-[0.6875rem] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
+											>
+												<RotateCcw
+													className="w-3 h-3 shrink-0"
+													strokeWidth={1.75}
+												/>
+												<span className="hidden sm:inline">
+													{isRestoring ? "…" : "Restore"}
+												</span>
+											</button>
+										) : (
+											<button
+												type="button"
+												onClick={() => void requestArchive(project)}
+												disabled={isArchiving}
+												aria-label={`Archive ${project.name}`}
+												title="Archive project"
+												className="h-6 px-2 rounded-[5px] text-[0.6875rem] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-heading)] hover:bg-[var(--color-bg-active)] flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)]"
+											>
+												<Archive
+													className="w-3 h-3 shrink-0"
+													strokeWidth={1.75}
+												/>
+												<span className="hidden sm:inline">
+													{isArchiving ? "…" : "Archive"}
+												</span>
+											</button>
+										)}
 									</div>
 								</li>
 							);
@@ -262,13 +344,20 @@ function WorkspaceDetailPage() {
 				) : null}
 			</div>
 
-			{/* Create Project Modal */}
+			{/* Modals */}
 			{projectApiAvailable ? (
-				<CreateProjectModal
-					isOpen={isCreateProjectOpen}
-					onClose={() => setIsCreateProjectOpen(false)}
-					workspaceId={workspace.id}
-				/>
+				<>
+					<CreateProjectModal
+						isOpen={isCreateProjectOpen}
+						onClose={() => setIsCreateProjectOpen(false)}
+						workspaceId={workspace.id}
+					/>
+					<ArchiveProjectModal
+						workspaceId={workspace.id}
+						pending={pendingArchive}
+						onPendingChange={setPendingArchive}
+					/>
+				</>
 			) : null}
 		</div>
 	);

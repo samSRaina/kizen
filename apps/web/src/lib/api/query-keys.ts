@@ -21,11 +21,11 @@ export const queryKeys = {
 	},
 	projects: {
 		all: ["projects"] as const,
-		list: (workspaceId: string) =>
-			[...queryKeys.projects.all, "list", { workspaceId }] as const,
+		list: (workspaceId: string, archived = false) =>
+			[...queryKeys.projects.all, "list", workspaceId, { archived }] as const,
 		lists: (workspaceId?: string) =>
 			workspaceId
-				? ([...queryKeys.projects.all, "list", { workspaceId }] as const)
+				? ([...queryKeys.projects.all, "list", workspaceId] as const)
 				: ([...queryKeys.projects.all, "list"] as const),
 		detail: (workspaceId: string, projectId: string) =>
 			[
