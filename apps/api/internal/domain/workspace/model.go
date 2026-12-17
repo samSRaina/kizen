@@ -41,3 +41,23 @@ func New(ownerID, name string, description *string, hourlyRate int32) (Workspace
 	}
 	return Workspace{OwnerID: ownerID, Name: name, Description: description, HourlyRate: hourlyRate}, nil
 }
+
+func (in UpdateInput) Validated() (UpdateInput, error) {
+	if in.Name == nil && !in.SetDescription && in.HourlyRate == nil {
+		return UpdateInput{}, ValidationError("provide a name, description or default_hourly_rate")
+	}
+	if in.Name != nil {
+		name := strings.TrimSpace(*in.Name)
+		if name == "" || strings.ContainsRune(name, 0) {
+			return UpdateInput{}, ValidationError("name must be nonempty and contain no null characters")
+		}
+		in.Name = &name
+	}
+	if in.Description != nil && strings.ContainsRune(*in.Description, 0) {
+		return UpdateInput{}, ValidationError("description cannot contain null characters")
+	}
+	if in.HourlyRate != nil && *in.HourlyRate < 0 {
+		return UpdateInput{}, ValidationError("default_hourly_rate must be nonnegative")
+	}
+	return in, nil
+}

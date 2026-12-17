@@ -25,6 +25,10 @@ paths:
     $ref: ./paths/workspaces.yaml#/collection
   /ws/{workspaceID}:
     $ref: ./paths/workspaces.yaml#/item
+  /ws/{workspaceID}/archive:
+    $ref: ./paths/workspaces.yaml#/archive
+  /ws/{workspaceID}/restore:
+    $ref: ./paths/workspaces.yaml#/restore
   /ws/{workspaceID}/p:
     $ref: ./paths/projects.yaml#/collection
   /ws/{workspaceID}/p/{projectID}:
@@ -86,6 +90,8 @@ components:
       $ref: ./components/schemas/common.yaml#/UUID
     ProblemDetails:
       $ref: ./components/schemas/errors.yaml#/ProblemDetails
+    UpdateWorkspace:
+      $ref: ./components/schemas/workspaces.yaml#/UpdateWorkspace
     CreateWorkspace:
       $ref: ./components/schemas/workspaces.yaml#/CreateWorkspace
     Workspace:

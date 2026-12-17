@@ -209,15 +209,23 @@ type UpdateTaskDetails struct {
 	Title      *string             `json:"title,omitempty"`
 }
 
+// UpdateWorkspace Omitted fields are preserved. Send null to clear description.
+type UpdateWorkspace struct {
+	DefaultHourlyRate *int32  `json:"default_hourly_rate,omitempty"`
+	Description       *string `json:"description"`
+	Name              *string `json:"name,omitempty"`
+}
+
 // Workspace defines model for Workspace.
 type Workspace struct {
-	CreatedAt         time.Time `json:"created_at"`
-	DefaultHourlyRate int32     `json:"default_hourly_rate"`
-	Description       *string   `json:"description"`
-	Id                UUID      `json:"id"`
-	Name              string    `json:"name"`
-	OwnerId           string    `json:"owner_id"`
-	UpdatedAt         time.Time `json:"updated_at"`
+	ArchivedAt        *time.Time `json:"archived_at"`
+	CreatedAt         time.Time  `json:"created_at"`
+	DefaultHourlyRate int32      `json:"default_hourly_rate"`
+	Description       *string    `json:"description"`
+	Id                UUID       `json:"id"`
+	Name              string     `json:"name"`
+	OwnerId           string     `json:"owner_id"`
+	UpdatedAt         time.Time  `json:"updated_at"`
 }
 
 // ProjectID defines model for ProjectID.
@@ -256,6 +264,17 @@ type Problem502 = ProblemDetails
 // Problem503 defines model for Problem503.
 type Problem503 = ProblemDetails
 
+// ListWorkspacesParams defines parameters for ListWorkspaces.
+type ListWorkspacesParams struct {
+	Archived *bool `form:"archived,omitempty" json:"archived,omitempty"`
+}
+
+// ArchiveWorkspaceParams defines parameters for ArchiveWorkspace.
+type ArchiveWorkspaceParams struct {
+	// ConfirmedStintId Required only when this workspace contains the active stint. Confirmation stops it and returns its task to todo.
+	ConfirmedStintId *UUID `form:"confirmed_stint_id,omitempty" json:"confirmed_stint_id,omitempty"`
+}
+
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
 	// Archived True returns only archived projects. Defaults to active projects.
@@ -275,6 +294,9 @@ type ListTasksParams struct {
 
 // CreateWorkspaceJSONRequestBody defines body for CreateWorkspace for application/json ContentType.
 type CreateWorkspaceJSONRequestBody = CreateWorkspace
+
+// UpdateWorkspaceJSONRequestBody defines body for UpdateWorkspace for application/json ContentType.
+type UpdateWorkspaceJSONRequestBody = UpdateWorkspace
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = CreateProject
@@ -314,15 +336,21 @@ type ServerInterface interface {
 	// HeadHealth Check API and database readiness headers
 	// (HEAD /healthz)
 	HeadHealth(w http.ResponseWriter, r *http.Request)
-	// ListWorkspaces List owned workspaces
+	// ListWorkspaces List active workspaces by default or archived workspaces only
 	// (GET /ws)
-	ListWorkspaces(w http.ResponseWriter, r *http.Request)
+	ListWorkspaces(w http.ResponseWriter, r *http.Request, params ListWorkspacesParams)
 	// CreateWorkspace Create a workspace
 	// (POST /ws)
 	CreateWorkspace(w http.ResponseWriter, r *http.Request)
 	// GetWorkspace Get a workspace by ID
 	// (GET /ws/{workspaceID})
 	GetWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID)
+	// UpdateWorkspace Edit an active workspace
+	// (PATCH /ws/{workspaceID})
+	UpdateWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID)
+	// ArchiveWorkspace Archive a workspace
+	// (POST /ws/{workspaceID}/archive)
+	ArchiveWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, params ArchiveWorkspaceParams)
 	// ListProjects List projects in a workspace
 	// (GET /ws/{workspaceID}/p)
 	ListProjects(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, params ListProjectsParams)
@@ -374,6 +402,9 @@ type ServerInterface interface {
 	// RestoreTask Restore a soft-deleted task
 	// (POST /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore)
 	RestoreTask(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, taskID TaskID)
+	// RestoreWorkspace Restore an archived workspace without restarting work
+	// (POST /ws/{workspaceID}/restore)
+	RestoreWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -406,9 +437,9 @@ func (_ Unimplemented) HeadHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ListWorkspaces List owned workspaces
+// ListWorkspaces List active workspaces by default or archived workspaces only
 // (GET /ws)
-func (_ Unimplemented) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) ListWorkspaces(w http.ResponseWriter, r *http.Request, params ListWorkspacesParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -421,6 +452,18 @@ func (_ Unimplemented) CreateWorkspace(w http.ResponseWriter, r *http.Request) {
 // GetWorkspace Get a workspace by ID
 // (GET /ws/{workspaceID})
 func (_ Unimplemented) GetWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateWorkspace Edit an active workspace
+// (PATCH /ws/{workspaceID})
+func (_ Unimplemented) UpdateWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ArchiveWorkspace Archive a workspace
+// (POST /ws/{workspaceID}/archive)
+func (_ Unimplemented) ArchiveWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, params ArchiveWorkspaceParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -518,6 +561,12 @@ func (_ Unimplemented) MoveTask(w http.ResponseWriter, r *http.Request, workspac
 // RestoreTask Restore a soft-deleted task
 // (POST /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore)
 func (_ Unimplemented) RestoreTask(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, taskID TaskID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RestoreWorkspace Restore an archived workspace without restarting work
+// (POST /ws/{workspaceID}/restore)
+func (_ Unimplemented) RestoreWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -627,8 +676,27 @@ func (siw *ServerInterfaceWrapper) HeadHealth(w http.ResponseWriter, r *http.Req
 // ListWorkspaces operation middleware
 func (siw *ServerInterfaceWrapper) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkspacesParams
+
+	// ------------- Optional query parameter "archived" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "archived", r.URL.Query(), &params.Archived, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "archived"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "archived", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListWorkspaces(w, r)
+		siw.Handler.ListWorkspaces(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -669,6 +737,74 @@ func (siw *ServerInterfaceWrapper) GetWorkspace(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetWorkspace(w, r, workspaceID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateWorkspace(w, r, workspaceID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ArchiveWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ArchiveWorkspaceParams
+
+	// ------------- Optional query parameter "confirmed_stint_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "confirmed_stint_id", r.URL.Query(), &params.ConfirmedStintId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "confirmed_stint_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "confirmed_stint_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ArchiveWorkspace(w, r, workspaceID, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1366,6 +1502,32 @@ func (siw *ServerInterfaceWrapper) RestoreTask(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// RestoreWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) RestoreWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreWorkspace(w, r, workspaceID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -1494,6 +1656,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ws/{workspaceID}", wrapper.GetWorkspace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/ws/{workspaceID}", wrapper.UpdateWorkspace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/ws/{workspaceID}/archive", wrapper.ArchiveWorkspace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/ws/{workspaceID}/restore", wrapper.RestoreWorkspace)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ws/{workspaceID}/p", wrapper.ListProjects)
@@ -2009,6 +2180,7 @@ func (response HeadHealth503ApplicationProblemPlusJSONResponse) VisitHeadHealthR
 }
 
 type ListWorkspacesRequestObject struct {
+	Params ListWorkspacesParams
 }
 
 type ListWorkspacesResponseObject interface {
@@ -2025,6 +2197,22 @@ func (response ListWorkspaces200JSONResponse) VisitListWorkspacesResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWorkspaces400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response ListWorkspaces400ApplicationProblemPlusJSONResponse) VisitListWorkspacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2249,6 +2437,22 @@ func (response GetWorkspace200JSONResponse) VisitGetWorkspaceResponse(w http.Res
 	return err
 }
 
+type GetWorkspace400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response GetWorkspace400ApplicationProblemPlusJSONResponse) VisitGetWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWorkspace401ApplicationProblemPlusJSONResponse struct {
 	Problem401ApplicationProblemPlusJSONResponse
 }
@@ -2318,6 +2522,298 @@ type GetWorkspace502ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetWorkspace502ApplicationProblemPlusJSONResponse) VisitGetWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspaceRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+	Body        *UpdateWorkspaceJSONRequestBody
+}
+
+type UpdateWorkspaceResponseObject interface {
+	VisitUpdateWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type UpdateWorkspace200JSONResponse Workspace
+
+func (response UpdateWorkspace200JSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateWorkspace400ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateWorkspace401ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateWorkspace403ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateWorkspace404ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response UpdateWorkspace409ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace413ApplicationProblemPlusJSONResponse struct {
+	Problem413ApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateWorkspace413ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem413ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace415ApplicationProblemPlusJSONResponse struct {
+	Problem415ApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateWorkspace415ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem415ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateWorkspace500ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWorkspace502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateWorkspace502ApplicationProblemPlusJSONResponse) VisitUpdateWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveWorkspaceRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+	Params      ArchiveWorkspaceParams
+}
+
+type ArchiveWorkspaceResponseObject interface {
+	VisitArchiveWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type ArchiveWorkspace204Response struct {
+}
+
+func (response ArchiveWorkspace204Response) VisitArchiveWorkspaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ArchiveWorkspace400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveWorkspace400ApplicationProblemPlusJSONResponse) VisitArchiveWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveWorkspace401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveWorkspace401ApplicationProblemPlusJSONResponse) VisitArchiveWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveWorkspace403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveWorkspace403ApplicationProblemPlusJSONResponse) VisitArchiveWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveWorkspace404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveWorkspace404ApplicationProblemPlusJSONResponse) VisitArchiveWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveWorkspace409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ArchiveWorkspace409ApplicationProblemPlusJSONResponse) VisitArchiveWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveWorkspace500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveWorkspace500ApplicationProblemPlusJSONResponse) VisitArchiveWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveWorkspace502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveWorkspace502ApplicationProblemPlusJSONResponse) VisitArchiveWorkspaceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
@@ -2531,6 +3027,20 @@ func (response CreateProject404ApplicationProblemPlusJSONResponse) VisitCreatePr
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProject409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateProject409ApplicationProblemPlusJSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -3673,6 +4183,20 @@ func (response RestoreProject404ApplicationProblemPlusJSONResponse) VisitRestore
 	return err
 }
 
+type RestoreProject409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response RestoreProject409ApplicationProblemPlusJSONResponse) VisitRestoreProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RestoreProject500ApplicationProblemPlusJSONResponse struct {
 	Problem500ApplicationProblemPlusJSONResponse
 }
@@ -4637,6 +5161,118 @@ func (response RestoreTask502ApplicationProblemPlusJSONResponse) VisitRestoreTas
 	return err
 }
 
+type RestoreWorkspaceRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+}
+
+type RestoreWorkspaceResponseObject interface {
+	VisitRestoreWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type RestoreWorkspace204Response struct {
+}
+
+func (response RestoreWorkspace204Response) VisitRestoreWorkspaceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RestoreWorkspace400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreWorkspace400ApplicationProblemPlusJSONResponse) VisitRestoreWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreWorkspace401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreWorkspace401ApplicationProblemPlusJSONResponse) VisitRestoreWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreWorkspace403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreWorkspace403ApplicationProblemPlusJSONResponse) VisitRestoreWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreWorkspace404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreWorkspace404ApplicationProblemPlusJSONResponse) VisitRestoreWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreWorkspace500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreWorkspace500ApplicationProblemPlusJSONResponse) VisitRestoreWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreWorkspace502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreWorkspace502ApplicationProblemPlusJSONResponse) VisitRestoreWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
@@ -4654,7 +5290,7 @@ type StrictServerInterface interface {
 	// HeadHealth Check API and database readiness headers
 	// (HEAD /healthz)
 	HeadHealth(ctx context.Context, request HeadHealthRequestObject) (HeadHealthResponseObject, error)
-	// ListWorkspaces List owned workspaces
+	// ListWorkspaces List active workspaces by default or archived workspaces only
 	// (GET /ws)
 	ListWorkspaces(ctx context.Context, request ListWorkspacesRequestObject) (ListWorkspacesResponseObject, error)
 	// CreateWorkspace Create a workspace
@@ -4663,6 +5299,12 @@ type StrictServerInterface interface {
 	// GetWorkspace Get a workspace by ID
 	// (GET /ws/{workspaceID})
 	GetWorkspace(ctx context.Context, request GetWorkspaceRequestObject) (GetWorkspaceResponseObject, error)
+	// UpdateWorkspace Edit an active workspace
+	// (PATCH /ws/{workspaceID})
+	UpdateWorkspace(ctx context.Context, request UpdateWorkspaceRequestObject) (UpdateWorkspaceResponseObject, error)
+	// ArchiveWorkspace Archive a workspace
+	// (POST /ws/{workspaceID}/archive)
+	ArchiveWorkspace(ctx context.Context, request ArchiveWorkspaceRequestObject) (ArchiveWorkspaceResponseObject, error)
 	// ListProjects List projects in a workspace
 	// (GET /ws/{workspaceID}/p)
 	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
@@ -4714,6 +5356,9 @@ type StrictServerInterface interface {
 	// RestoreTask Restore a soft-deleted task
 	// (POST /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/restore)
 	RestoreTask(ctx context.Context, request RestoreTaskRequestObject) (RestoreTaskResponseObject, error)
+	// RestoreWorkspace Restore an archived workspace without restarting work
+	// (POST /ws/{workspaceID}/restore)
+	RestoreWorkspace(ctx context.Context, request RestoreWorkspaceRequestObject) (RestoreWorkspaceResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -4883,8 +5528,10 @@ func (sh *strictHandler) HeadHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 // ListWorkspaces operation middleware
-func (sh *strictHandler) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) ListWorkspaces(w http.ResponseWriter, r *http.Request, params ListWorkspacesParams) {
 	var request ListWorkspacesRequestObject
+
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.ListWorkspaces(ctx, request.(ListWorkspacesRequestObject))
@@ -4956,6 +5603,66 @@ func (sh *strictHandler) GetWorkspace(w http.ResponseWriter, r *http.Request, wo
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetWorkspaceResponseObject); ok {
 		if err := validResponse.VisitGetWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateWorkspace operation middleware
+func (sh *strictHandler) UpdateWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID) {
+	var request UpdateWorkspaceRequestObject
+
+	request.WorkspaceID = workspaceID
+
+	var body UpdateWorkspaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateWorkspace(ctx, request.(UpdateWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateWorkspaceResponseObject); ok {
+		if err := validResponse.VisitUpdateWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ArchiveWorkspace operation middleware
+func (sh *strictHandler) ArchiveWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, params ArchiveWorkspaceParams) {
+	var request ArchiveWorkspaceRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ArchiveWorkspace(ctx, request.(ArchiveWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ArchiveWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ArchiveWorkspaceResponseObject); ok {
+		if err := validResponse.VisitArchiveWorkspaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -5472,6 +6179,32 @@ func (sh *strictHandler) RestoreTask(w http.ResponseWriter, r *http.Request, wor
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestoreTaskResponseObject); ok {
 		if err := validResponse.VisitRestoreTaskResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreWorkspace operation middleware
+func (sh *strictHandler) RestoreWorkspace(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID) {
+	var request RestoreWorkspaceRequestObject
+
+	request.WorkspaceID = workspaceID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreWorkspace(ctx, request.(RestoreWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreWorkspaceResponseObject); ok {
+		if err := validResponse.VisitRestoreWorkspaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -8,7 +8,7 @@ SELECT revision FROM boards WHERE owner_id=$1 FOR UPDATE;
 UPDATE boards SET revision=revision+1 WHERE owner_id=$1;
 
 -- name: TaskParent :one
-SELECT p.archived_at FROM projects p JOIN workspaces w ON w.id=p.workspace_id
+SELECT p.archived_at, w.archived_at AS workspace_archived_at FROM projects p JOIN workspaces w ON w.id=p.workspace_id
 WHERE w.owner_id=$1 AND w.id=sqlc.arg(workspace_id) AND p.id=sqlc.arg(project_id) FOR SHARE OF p,w;
 
 -- name: GetTask :one

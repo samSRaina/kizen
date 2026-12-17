@@ -7,6 +7,7 @@ package gen
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -14,7 +15,7 @@ import (
 const createWorkspace = `-- name: CreateWorkspace :one
 INSERT INTO workspaces (owner_id, name, description, default_hourly_rate)
 VALUES ($1, $2, $3, $4)
-RETURNING id, owner_id, name, description, default_hourly_rate, created_at, updated_at
+RETURNING id, owner_id, name, description, default_hourly_rate, created_at, updated_at, archived_at
 `
 
 type CreateWorkspaceParams struct {
@@ -40,12 +41,13 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		&i.DefaultHourlyRate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ArchivedAt,
 	)
 	return i, err
 }
 
 const getWorkspaceByOwner = `-- name: GetWorkspaceByOwner :one
-SELECT id, owner_id, name, description, default_hourly_rate, created_at, updated_at
+SELECT id, owner_id, name, description, default_hourly_rate, created_at, updated_at, archived_at
 FROM workspaces
 WHERE id = $1 AND owner_id = $2
 `
@@ -66,19 +68,25 @@ func (q *Queries) GetWorkspaceByOwner(ctx context.Context, arg GetWorkspaceByOwn
 		&i.DefaultHourlyRate,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ArchivedAt,
 	)
 	return i, err
 }
 
 const listWorkspacesByOwner = `-- name: ListWorkspacesByOwner :many
-SELECT id, owner_id, name, description, default_hourly_rate, created_at, updated_at
+SELECT id, owner_id, name, description, default_hourly_rate, created_at, updated_at, archived_at
 FROM workspaces
-WHERE owner_id = $1
+WHERE owner_id = $1 AND (archived_at IS NOT NULL) = $2::boolean
 ORDER BY created_at DESC, id DESC
 `
 
-func (q *Queries) ListWorkspacesByOwner(ctx context.Context, ownerID string) ([]Workspace, error) {
-	rows, err := q.db.Query(ctx, listWorkspacesByOwner, ownerID)
+type ListWorkspacesByOwnerParams struct {
+	OwnerID  string
+	Archived bool
+}
+
+func (q *Queries) ListWorkspacesByOwner(ctx context.Context, arg ListWorkspacesByOwnerParams) ([]Workspace, error) {
+	rows, err := q.db.Query(ctx, listWorkspacesByOwner, arg.OwnerID, arg.Archived)
 	if err != nil {
 		return nil, err
 	}
@@ -94,6 +102,7 @@ func (q *Queries) ListWorkspacesByOwner(ctx context.Context, ownerID string) ([]
 			&i.DefaultHourlyRate,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.ArchivedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -103,4 +112,91 @@ func (q *Queries) ListWorkspacesByOwner(ctx context.Context, ownerID string) ([]
 		return nil, err
 	}
 	return items, nil
+}
+
+const setWorkspaceArchive = `-- name: SetWorkspaceArchive :exec
+UPDATE workspaces SET archived_at = CASE WHEN $1::boolean
+    THEN $2::timestamptz ELSE NULL END, updated_at = $2
+WHERE id = $3 AND owner_id = $4
+`
+
+type SetWorkspaceArchiveParams struct {
+	Archived bool
+	AtTime   time.Time
+	ID       pgtype.UUID
+	OwnerID  string
+}
+
+func (q *Queries) SetWorkspaceArchive(ctx context.Context, arg SetWorkspaceArchiveParams) error {
+	_, err := q.db.Exec(ctx, setWorkspaceArchive,
+		arg.Archived,
+		arg.AtTime,
+		arg.ID,
+		arg.OwnerID,
+	)
+	return err
+}
+
+const updateWorkspace = `-- name: UpdateWorkspace :one
+UPDATE workspaces SET
+    name = COALESCE($1::text, name),
+    description = CASE WHEN $2::boolean
+        THEN $3::text ELSE description END,
+    default_hourly_rate = COALESCE($4::integer, default_hourly_rate),
+    updated_at = clock_timestamp()
+WHERE id = $5 AND owner_id = $6 AND archived_at IS NULL
+RETURNING id, owner_id, name, description, default_hourly_rate, created_at, updated_at, archived_at
+`
+
+type UpdateWorkspaceParams struct {
+	Name           *string
+	SetDescription bool
+	Description    *string
+	HourlyRate     *int32
+	ID             pgtype.UUID
+	OwnerID        string
+}
+
+func (q *Queries) UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams) (Workspace, error) {
+	row := q.db.QueryRow(ctx, updateWorkspace,
+		arg.Name,
+		arg.SetDescription,
+		arg.Description,
+		arg.HourlyRate,
+		arg.ID,
+		arg.OwnerID,
+	)
+	var i Workspace
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.Description,
+		&i.DefaultHourlyRate,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ArchivedAt,
+	)
+	return i, err
+}
+
+const workspaceContainsTask = `-- name: WorkspaceContainsTask :one
+SELECT EXISTS (
+    SELECT 1 FROM tasks t JOIN projects p ON p.id=t.project_id
+    JOIN workspaces w ON w.id=p.workspace_id
+    WHERE t.id=$1 AND w.id=$2 AND w.owner_id=$3
+)
+`
+
+type WorkspaceContainsTaskParams struct {
+	TaskID      pgtype.UUID
+	WorkspaceID pgtype.UUID
+	OwnerID     string
+}
+
+func (q *Queries) WorkspaceContainsTask(ctx context.Context, arg WorkspaceContainsTaskParams) (bool, error) {
+	row := q.db.QueryRow(ctx, workspaceContainsTask, arg.TaskID, arg.WorkspaceID, arg.OwnerID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

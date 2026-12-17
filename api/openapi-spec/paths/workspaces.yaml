@@ -1,10 +1,18 @@
 collection:
   get:
     operationId: listWorkspaces
-    summary: List owned workspaces
+    summary: List active workspaces by default or archived workspaces only
+    parameters:
+      - in: query
+        name: archived
+        schema:
+          type: boolean
+          default: false
     tags:
       - Workspaces
     responses:
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
       "200":
         description: Owned workspaces
         content:
@@ -63,6 +71,8 @@ item:
     tags:
       - Workspaces
     responses:
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
       "200":
         description: Workspace
         content:
@@ -79,3 +89,102 @@ item:
         $ref: ../components/responses/problems.yaml#/Problem500
       "502":
         $ref: ../components/responses/problems.yaml#/Problem502
+  patch:
+    operationId: updateWorkspace
+    summary: Edit an active workspace
+    tags:
+    - Workspaces
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workspaces.yaml#/UpdateWorkspace
+    responses:
+      '400':
+        $ref: ../components/responses/problems.yaml#/Problem400
+      '401':
+        $ref: ../components/responses/problems.yaml#/Problem401
+      '403':
+        $ref: ../components/responses/problems.yaml#/Problem403
+      '404':
+        $ref: ../components/responses/problems.yaml#/Problem404
+      '413':
+        $ref: ../components/responses/problems.yaml#/Problem413
+      '415':
+        $ref: ../components/responses/problems.yaml#/Problem415
+      '500':
+        $ref: ../components/responses/problems.yaml#/Problem500
+      '502':
+        $ref: ../components/responses/problems.yaml#/Problem502
+      '200':
+        description: Updated workspace
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/workspaces.yaml#/Workspace
+      '409':
+        description: Workspace is archived
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails
+archive:
+  parameters:
+  - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+  post:
+    operationId: archiveWorkspace
+    summary: Archive a workspace
+    tags:
+    - Workspaces
+    responses:
+      '204':
+        description: Workspace archived
+      '401':
+        $ref: ../components/responses/problems.yaml#/Problem401
+      '403':
+        $ref: ../components/responses/problems.yaml#/Problem403
+      '404':
+        $ref: ../components/responses/problems.yaml#/Problem404
+      '500':
+        $ref: ../components/responses/problems.yaml#/Problem500
+      '502':
+        $ref: ../components/responses/problems.yaml#/Problem502
+      '409':
+        description: State conflict
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails
+      '400':
+        $ref: ../components/responses/problems.yaml#/Problem400
+    parameters:
+    - in: query
+      name: confirmed_stint_id
+      description: Required only when this workspace contains the active stint. Confirmation stops it and returns its task to todo.
+      required: false
+      schema:
+        $ref: ../components/schemas/common.yaml#/UUID
+restore:
+  parameters:
+  - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+  post:
+    operationId: restoreWorkspace
+    summary: Restore an archived workspace without restarting work
+    tags:
+    - Workspaces
+    responses:
+      '204':
+        description: Workspace is active
+      '401':
+        $ref: ../components/responses/problems.yaml#/Problem401
+      '403':
+        $ref: ../components/responses/problems.yaml#/Problem403
+      '404':
+        $ref: ../components/responses/problems.yaml#/Problem404
+      '500':
+        $ref: ../components/responses/problems.yaml#/Problem500
+      '502':
+        $ref: ../components/responses/problems.yaml#/Problem502
+      '400':
+        $ref: ../components/responses/problems.yaml#/Problem400

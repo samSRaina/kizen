@@ -73,4 +73,5 @@ type Workspace struct {
 	DefaultHourlyRate int32
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	ArchivedAt        pgtype.Timestamptz
 }

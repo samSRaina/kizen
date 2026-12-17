@@ -414,7 +414,7 @@ func (q *Queries) SaveTask(ctx context.Context, arg SaveTaskParams) (Task, error
 }
 
 const taskParent = `-- name: TaskParent :one
-SELECT p.archived_at FROM projects p JOIN workspaces w ON w.id=p.workspace_id
+SELECT p.archived_at, w.archived_at AS workspace_archived_at FROM projects p JOIN workspaces w ON w.id=p.workspace_id
 WHERE w.owner_id=$1 AND w.id=$2 AND p.id=$3 FOR SHARE OF p,w
 `
 
@@ -424,9 +424,14 @@ type TaskParentParams struct {
 	ProjectID   pgtype.UUID
 }
 
-func (q *Queries) TaskParent(ctx context.Context, arg TaskParentParams) (pgtype.Timestamptz, error) {
+type TaskParentRow struct {
+	ArchivedAt          pgtype.Timestamptz
+	WorkspaceArchivedAt pgtype.Timestamptz
+}
+
+func (q *Queries) TaskParent(ctx context.Context, arg TaskParentParams) (TaskParentRow, error) {
 	row := q.db.QueryRow(ctx, taskParent, arg.OwnerID, arg.WorkspaceID, arg.ProjectID)
-	var archived_at pgtype.Timestamptz
-	err := row.Scan(&archived_at)
-	return archived_at, err
+	var i TaskParentRow
+	err := row.Scan(&i.ArchivedAt, &i.WorkspaceArchivedAt)
+	return i, err
 }

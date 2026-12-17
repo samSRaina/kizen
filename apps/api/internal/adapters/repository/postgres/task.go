@@ -60,7 +60,7 @@ func (r *TaskRepository) scoped(ctx context.Context, s task.Scope, write bool, f
 		if err != nil {
 			return err
 		}
-		if write && archived.Valid {
+		if write && (archived.ArchivedAt.Valid || archived.WorkspaceArchivedAt.Valid) {
 			return task.ErrConflict
 		}
 		return fn(b)

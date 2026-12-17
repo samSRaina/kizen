@@ -14,7 +14,7 @@ import (
 const archiveProject = `-- name: ArchiveProject :execrows
 UPDATE projects p SET archived_at = COALESCE(p.archived_at, now())
 FROM workspaces w
-WHERE w.id = p.workspace_id
+WHERE w.archived_at IS NULL AND w.id = p.workspace_id
   AND w.id = $1 AND w.owner_id = $2 AND p.id = $3
 `
 
@@ -35,7 +35,7 @@ func (q *Queries) ArchiveProject(ctx context.Context, arg ArchiveProjectParams) 
 const createProject = `-- name: CreateProject :one
 INSERT INTO projects (workspace_id, name, description)
 SELECT w.id, $1::text, $2::text FROM workspaces w
-WHERE w.id = $3 AND w.owner_id = $4
+WHERE w.id = $3 AND w.owner_id = $4 AND w.archived_at IS NULL FOR SHARE OF w
 RETURNING id, workspace_id, name, description, created_at, archived_at
 `
 
@@ -133,7 +133,7 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]P
 const restoreProject = `-- name: RestoreProject :execrows
 UPDATE projects p SET archived_at = NULL
 FROM workspaces w
-WHERE w.id = p.workspace_id AND w.id = $1
+WHERE w.archived_at IS NULL AND w.id = p.workspace_id AND w.id = $1
   AND w.owner_id = $2 AND p.id = $3
   AND p.archived_at IS NOT NULL
 `
@@ -157,10 +157,14 @@ UPDATE projects p SET
     name = COALESCE($1::text, p.name),
     description = CASE WHEN $2::boolean
                        THEN $3::text ELSE p.description END
-FROM workspaces w
-WHERE w.id = p.workspace_id AND w.id = $4
-  AND w.owner_id = $5 AND p.id = $6
+WHERE p.id = $4 AND p.workspace_id = $5
   AND p.archived_at IS NULL
+  AND EXISTS (
+      SELECT 1 FROM workspaces w
+      WHERE w.id = $5 AND w.owner_id = $6
+        AND w.archived_at IS NULL
+      FOR SHARE
+  )
 RETURNING p.id, p.workspace_id, p.name, p.description, p.created_at, p.archived_at
 `
 
@@ -168,9 +172,9 @@ type UpdateProjectParams struct {
 	Name           *string
 	SetDescription bool
 	Description    *string
+	ProjectID      pgtype.UUID
 	WorkspaceID    pgtype.UUID
 	OwnerID        string
-	ProjectID      pgtype.UUID
 }
 
 func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error) {
@@ -178,9 +182,9 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		arg.Name,
 		arg.SetDescription,
 		arg.Description,
+		arg.ProjectID,
 		arg.WorkspaceID,
 		arg.OwnerID,
-		arg.ProjectID,
 	)
 	var i Project
 	err := row.Scan(

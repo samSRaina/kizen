@@ -85,7 +85,17 @@
     "/ws": {
       "get": {
         "operationId": "listWorkspaces",
-        "summary": "List owned workspaces",
+        "summary": "List active workspaces by default or archived workspaces only",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
         "tags": [
           "Workspaces"
         ],
@@ -102,6 +112,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
           },
           "401": {
             "$ref": "#/components/responses/Problem401"
@@ -191,6 +204,167 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateWorkspace",
+        "summary": "Edit an active workspace",
+        "tags": [
+          "Workspaces"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkspace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "description": "Workspace is archived",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      }
+    },
+    "/ws/{workspaceID}/archive": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceID"
+        }
+      ],
+      "post": {
+        "operationId": "archiveWorkspace",
+        "summary": "Archive a workspace",
+        "tags": [
+          "Workspaces"
+        ],
+        "responses": {
+          "204": {
+            "description": "Workspace archived"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "description": "State conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "confirmed_stint_id",
+            "description": "Required only when this workspace contains the active stint. Confirmation stops it and returns its task to todo.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          }
+        ]
+      }
+    },
+    "/ws/{workspaceID}/restore": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceID"
+        }
+      ],
+      "post": {
+        "operationId": "restoreWorkspace",
+        "summary": "Restore an archived workspace without restarting work",
+        "tags": [
+          "Workspaces"
+        ],
+        "responses": {
+          "204": {
+            "description": "Workspace is active"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
           "401": {
             "$ref": "#/components/responses/Problem401"
           },
@@ -253,6 +427,16 @@
           },
           "404": {
             "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "description": "Workspace is archived",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "413": {
             "$ref": "#/components/responses/Problem413"
@@ -406,7 +590,7 @@
             "$ref": "#/components/responses/Problem404"
           },
           "409": {
-            "description": "Project is archived",
+            "description": "Project or workspace is archived",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -520,6 +704,16 @@
           },
           "404": {
             "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "description": "Workspace is archived",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "500": {
             "$ref": "#/components/responses/Problem500"
@@ -1470,6 +1664,27 @@
           }
         }
       },
+      "UpdateWorkspace": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "Omitted fields are preserved. Send null to clear description.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "default_hourly_rate": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "CreateWorkspace": {
         "type": "object",
         "additionalProperties": false,
@@ -1503,7 +1718,8 @@
           "description",
           "default_hourly_rate",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "archived_at"
         ],
         "properties": {
           "id": {
@@ -1532,6 +1748,11 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },

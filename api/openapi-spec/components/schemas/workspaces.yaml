@@ -27,6 +27,7 @@ Workspace:
     - default_hourly_rate
     - created_at
     - updated_at
+    - archived_at
   properties:
     id:
       $ref: ./common.yaml#/UUID
@@ -48,3 +49,24 @@ Workspace:
     updated_at:
       type: string
       format: date-time
+    archived_at:
+      type: string
+      format: date-time
+      nullable: true
+
+UpdateWorkspace:
+  type: object
+  additionalProperties: false
+  minProperties: 1
+  description: Omitted fields are preserved. Send null to clear description.
+  properties:
+    name:
+      type: string
+      minLength: 1
+    description:
+      type: string
+      nullable: true
+    default_hourly_rate:
+      type: integer
+      format: int32
+      minimum: 0

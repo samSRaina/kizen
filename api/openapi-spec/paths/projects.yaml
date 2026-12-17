@@ -35,6 +35,12 @@ collection:
         $ref: ../components/responses/problems.yaml#/Problem500
       '502':
         $ref: ../components/responses/problems.yaml#/Problem502
+      '409':
+        description: Workspace is archived
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails
   get:
     operationId: listProjects
     summary: List projects in a workspace
@@ -131,7 +137,7 @@ item:
             schema:
               $ref: ../components/schemas/projects.yaml#/Project
       '409':
-        description: Project is archived
+        description: Project or workspace is archived
         content:
           application/problem+json:
             schema:
@@ -196,3 +202,9 @@ restore:
         $ref: ../components/responses/problems.yaml#/Problem502
       '400':
         $ref: ../components/responses/problems.yaml#/Problem400
+      '409':
+        description: Workspace is archived
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails

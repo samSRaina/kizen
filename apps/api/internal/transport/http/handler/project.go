@@ -31,6 +31,9 @@ func (h *ProjectHandler) CreateProject(ctx context.Context, req openapi.CreatePr
 		Name:        req.Body.Name,
 		Description: req.Body.Description,
 	})
+	if errors.Is(err, domain.ErrArchived) {
+		return openapi.CreateProject409ApplicationProblemPlusJSONResponse(httpx.Details(409, domain.ErrArchived.Error())), nil
+	}
 	if errors.Is(err, domain.ErrNotFound) {
 		return openapi.CreateProject404ApplicationProblemPlusJSONResponse{
 			Problem404ApplicationProblemPlusJSONResponse: httpx.NotFound("workspace not found"),
@@ -80,6 +83,9 @@ func (h *ProjectHandler) ArchiveProject(ctx context.Context, req openapi.Archive
 	}
 	scope := domain.Scope{OwnerID: principal.UserID, WorkspaceID: req.WorkspaceID}
 	err := h.service.Archive(ctx, scope, req.ProjectID, req.Params.ConfirmedStintId)
+	if errors.Is(err, domain.ErrArchived) {
+		return openapi.ArchiveProject409ApplicationProblemPlusJSONResponse(httpx.Details(409, domain.ErrArchived.Error())), nil
+	}
 	if errors.Is(err, domain.ErrStintConflict) {
 		return openapi.ArchiveProject409ApplicationProblemPlusJSONResponse(httpx.Details(409, domain.ErrStintConflict.Error())), nil
 	}
@@ -160,6 +166,9 @@ func (h *ProjectHandler) RestoreProject(ctx context.Context, req openapi.Restore
 	}
 	scope := domain.Scope{OwnerID: p.UserID, WorkspaceID: req.WorkspaceID}
 	err := h.service.Restore(ctx, scope, req.ProjectID)
+	if errors.Is(err, domain.ErrArchived) {
+		return openapi.RestoreProject409ApplicationProblemPlusJSONResponse(httpx.Details(409, domain.ErrArchived.Error())), nil
+	}
 	if errors.Is(err, domain.ErrNotFound) {
 		return openapi.RestoreProject404ApplicationProblemPlusJSONResponse{Problem404ApplicationProblemPlusJSONResponse: httpx.NotFound("project not found")}, nil
 	}

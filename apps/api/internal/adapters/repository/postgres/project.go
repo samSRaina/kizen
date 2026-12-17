@@ -46,7 +46,14 @@ func (r *Repository) Create(ctx context.Context, scope domain.Scope, val domain.
 		OwnerID:     scope.OwnerID,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Project{}, domain.ErrNotFound
+		_, err = r.queries.GetWorkspaceByOwner(ctx, gen.GetWorkspaceByOwnerParams{OwnerID: scope.OwnerID, ID: uid(scope.WorkspaceID)})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.Project{}, domain.ErrNotFound
+		}
+		if err != nil {
+			return domain.Project{}, err
+		}
+		return domain.Project{}, domain.ErrArchived
 	}
 	if err != nil {
 		return domain.Project{}, err
@@ -89,7 +96,10 @@ func (r *Repository) Archive(ctx context.Context, scope domain.Scope, projectID 
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.ErrNotFound
 		}
-		if err != nil || archived.Valid {
+		if archived.WorkspaceArchivedAt.Valid {
+			return domain.ErrArchived
+		}
+		if err != nil || archived.ArchivedAt.Valid {
 			return err
 		}
 		var containsActive bool
@@ -156,17 +166,25 @@ func (r *Repository) Update(ctx context.Context, scope domain.Scope, id uuid.UUI
 
 func (r *Repository) Restore(ctx context.Context, scope domain.Scope, id uuid.UUID) error {
 	return r.tasks.board(ctx, scope.OwnerID, func(b *boardTx) error {
+		parent, err := b.TaskParent(ctx, gen.TaskParentParams{WorkspaceID: uid(scope.WorkspaceID), OwnerID: scope.OwnerID, ProjectID: uid(id)})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if parent.WorkspaceArchivedAt.Valid {
+			return domain.ErrArchived
+		}
+		if !parent.ArchivedAt.Valid {
+			return nil
+		}
 		n, err := b.RestoreProject(ctx, gen.RestoreProjectParams{WorkspaceID: uid(scope.WorkspaceID), OwnerID: scope.OwnerID, ProjectID: uid(id)})
 		if err != nil {
 			return err
 		}
 		if n == 0 {
-			// Already active is a successful retry only within the verified scope.
-			_, err = b.GetProject(ctx, gen.GetProjectParams{WorkspaceID: uid(scope.WorkspaceID), OwnerID: scope.OwnerID, ProjectID: uid(id)})
-			if errors.Is(err, pgx.ErrNoRows) {
-				return domain.ErrNotFound
-			}
-			return err
+			return domain.ErrNotFound
 		}
 		return b.BumpBoard(ctx, scope.OwnerID)
 	})
