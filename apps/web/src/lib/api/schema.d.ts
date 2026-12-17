@@ -29,7 +29,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List owned workspaces */
+        /** List active workspaces by default or archived workspaces only */
         get: operations["listWorkspaces"];
         put?: never;
         /** Create a workspace */
@@ -54,6 +54,47 @@ export interface paths {
         get: operations["getWorkspace"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit an active workspace */
+        patch: operations["updateWorkspace"];
+        trace?: never;
+    };
+    "/ws/{workspaceID}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a workspace */
+        post: operations["archiveWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ws/{workspaceID}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived workspace without restarting work */
+        post: operations["restoreWorkspace"];
         delete?: never;
         options?: never;
         head?: never;
@@ -287,6 +328,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ws/{workspaceID}/p/{projectID}/stints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        /** List effective entries intersecting the half-open time window, newest first */
+        get: operations["listStints"];
+        put?: never;
+        /** Record completed work with an optional task. End must follow start and cannot be in the future. Overlapping entries conflict across all workspaces. */
+        post: operations["createManualStint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ws/{workspaceID}/p/{projectID}/stints/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a project timer without a task, stopping any current work. Use board heartbeat and stop with the returned ID. */
+        post: operations["startProjectStint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ws/{workspaceID}/p/{projectID}/stints/{stintID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        /** Read a stint including original times and excluded entries */
+        get: operations["getStint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        /** List revisions in ascending order, excluding the original recording */
+        get: operations["listStintRevisions"];
+        put?: never;
+        /** Append a correction to completed work. Send the full interval and exclusion state. Restoring an excluded entry checks for overlaps again. */
+        post: operations["reviseStint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/board": {
         parameters: {
             query?: never;
@@ -366,6 +499,13 @@ export interface components {
              */
             instance?: string;
         };
+        /** @description Omitted fields are preserved. Send null to clear description. */
+        UpdateWorkspace: {
+            name?: string;
+            description?: string | null;
+            /** Format: int32 */
+            default_hourly_rate?: number;
+        };
         CreateWorkspace: {
             name: string;
             description?: string | null;
@@ -386,6 +526,8 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            /** Format: date-time */
+            archived_at: string | null;
         };
         CreateProject: {
             name: string;
@@ -489,6 +631,72 @@ export interface components {
             operation_id: components["schemas"]["UUID"];
             /** Format: int64 */
             expected_revision: number;
+        };
+        Stint: {
+            id: components["schemas"]["UUID"];
+            workspace_id: components["schemas"]["UUID"];
+            project_id: components["schemas"]["UUID"];
+            /** Format: uuid */
+            task_id: string | null;
+            /** @enum {string} */
+            source: "automatic" | "manual";
+            description: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+            /** Format: date-time */
+            original_start: string;
+            /** Format: date-time */
+            original_end: string | null;
+            /** Format: int64 */
+            revision: number;
+            excluded: boolean;
+        };
+        StintRevision: {
+            stint_id: components["schemas"]["UUID"];
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string;
+            excluded: boolean;
+            reason: string;
+            changed_by: string;
+            /** Format: date-time */
+            changed_at: string;
+        };
+        CreateManualStint: {
+            task_id?: components["schemas"]["UUID"];
+            description?: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string;
+        };
+        StartProjectStint: {
+            /**
+             * Format: int64
+             * @description Current owner board revision from GET /board.
+             */
+            expected_revision: number;
+            description?: string;
+        };
+        ReviseStint: {
+            /**
+             * Format: int64
+             * @description Current stint revision, initially zero.
+             */
+            expected_revision: number;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string;
+            excluded: boolean;
+            reason: string;
         };
         BoardState: {
             /** Format: int64 */
@@ -634,7 +842,9 @@ export interface operations {
     };
     listWorkspaces: {
         parameters: {
-            query?: never;
+            query?: {
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -650,6 +860,7 @@ export interface operations {
                     "application/json": components["schemas"]["Workspace"][];
                 };
             };
+            400: components["responses"]["Problem400"];
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             500: components["responses"]["Problem500"];
@@ -708,6 +919,117 @@ export interface operations {
                     "application/json": components["schemas"]["Workspace"];
                 };
             };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    updateWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWorkspace"];
+            };
+        };
+        responses: {
+            /** @description Updated workspace */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description Workspace is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    archiveWorkspace: {
+        parameters: {
+            query?: {
+                /** @description Required only when this workspace contains the active stint. Confirmation stops it and returns its task to todo. */
+                confirmed_stint_id?: components["schemas"]["UUID"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspace archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    restoreWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspace is active */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem400"];
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
@@ -776,6 +1098,15 @@ export interface operations {
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
+            /** @description Workspace is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             413: components["responses"]["Problem413"];
             415: components["responses"]["Problem415"];
             500: components["responses"]["Problem500"];
@@ -844,7 +1175,7 @@ export interface operations {
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
-            /** @description Project is archived */
+            /** @description Project or workspace is archived */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -924,6 +1255,15 @@ export interface operations {
             401: components["responses"]["Problem401"];
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
+            /** @description Workspace is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             500: components["responses"]["Problem500"];
             502: components["responses"]["Problem502"];
         };
@@ -1362,6 +1702,244 @@ export interface operations {
             403: components["responses"]["Problem403"];
             404: components["responses"]["Problem404"];
             /** @description State conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    listStints: {
+        parameters: {
+            query: {
+                from: string;
+                until: string;
+                include_excluded?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stint response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stint"][];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    createManualStint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateManualStint"];
+            };
+        };
+        responses: {
+            /** @description Stint response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stint"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description Archived parent, stale revision, open entry or overlapping time */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    startProjectStint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartProjectStint"];
+            };
+        };
+        responses: {
+            /** @description Stint response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stint"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description Archived parent, stale revision, open entry or overlapping time */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    getStint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stint response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stint"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    listStintRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description StintRevision response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StintRevision"][];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            500: components["responses"]["Problem500"];
+            502: components["responses"]["Problem502"];
+        };
+    };
+    reviseStint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace UUID */
+                workspaceID: components["parameters"]["WorkspaceID"];
+                /** @description Project UUID */
+                projectID: components["parameters"]["ProjectID"];
+                stintID: components["schemas"]["UUID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviseStint"];
+            };
+        };
+        responses: {
+            /** @description Stint response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stint"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            /** @description Archived parent, stale revision, open entry or overlapping time */
             409: {
                 headers: {
                     [name: string]: unknown;

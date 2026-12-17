@@ -1,25 +1,31 @@
 import { Square } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
 	useBoardQuery,
 	useHeartbeatStintMutation,
 	useStopStintMutation,
 } from "#/lib/api/board";
-import type { Task } from "#/lib/types";
+import { durationMsBetween, formatDurationMs } from "#/lib/format";
+import type { Stint, Task } from "#/lib/types";
 
 interface ActiveStintBarProps {
 	tasksById: Map<string, Task>;
+	activeStint?: Stint | null;
 }
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 
-export function ActiveStintBar({ tasksById }: ActiveStintBarProps) {
+export function ActiveStintBar({
+	tasksById,
+	activeStint,
+}: ActiveStintBarProps) {
 	const { data: board } = useBoardQuery();
 	const { mutate: sendHeartbeat } = useHeartbeatStintMutation();
 	const { mutate: stopStint, isPending: isStopping } = useStopStintMutation();
+	const [nowMs, setNowMs] = useState(() => Date.now());
 
 	const activeStintId = board?.active_stint_id;
-	const activeTaskId = board?.task_id;
+	const activeTaskId = board?.task_id ?? null;
 
 	useEffect(() => {
 		if (!activeStintId) return;
@@ -42,11 +48,28 @@ export function ActiveStintBar({ tasksById }: ActiveStintBarProps) {
 		};
 	}, [activeStintId, sendHeartbeat]);
 
+	useEffect(() => {
+		if (!activeStintId || !activeStint?.started_at) return;
+		setNowMs(Date.now());
+		const ticker = window.setInterval(() => setNowMs(Date.now()), 1000);
+		return () => window.clearInterval(ticker);
+	}, [activeStintId, activeStint?.started_at]);
+
 	if (!activeStintId) {
 		return null;
 	}
 
 	const activeTask = activeTaskId ? tasksById.get(activeTaskId) : undefined;
+	const labelText = activeTask
+		? activeTask.title
+		: activeTaskId === null
+			? activeStint?.description?.trim() || "Project timer"
+			: "Running in another project";
+
+	const elapsedText =
+		activeStint && activeStint.id === activeStintId
+			? formatDurationMs(durationMsBetween(activeStint.started_at, null, nowMs))
+			: null;
 
 	return (
 		<output
@@ -65,8 +88,13 @@ export function ActiveStintBar({ tasksById }: ActiveStintBarProps) {
 					·
 				</span>
 				<span className="font-medium text-[var(--color-text-heading)] truncate">
-					{activeTask ? activeTask.title : "Running in another project"}
+					{labelText}
 				</span>
+				{elapsedText ? (
+					<span className="font-mono tabular-nums text-[0.6875rem] text-[var(--color-text-secondary)] shrink-0">
+						{elapsedText}
+					</span>
+				) : null}
 			</div>
 
 			<button

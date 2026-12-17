@@ -1,310 +1,185 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { type FormEvent, useMemo, useState } from "react";
-import { ReferenceCard } from "#/components/common/reference-card";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { WorkspaceUnavailable } from "#/components/shared/workspace-unavailable";
+import { ProjectStintsPanel } from "#/components/stints/project-stints-panel";
 import { trackingApiAvailable } from "#/lib/api/client";
-import {
-	usePauseTrackMutation,
-	useResumeTrackMutation,
-	useStartTrackMutation,
-	useStopTrackMutation,
-	useTracksQuery,
-} from "#/lib/api/tracks";
+import { useProjectsQuery } from "#/lib/api/projects";
 import { useWorkspaceQuery } from "#/lib/api/workspaces";
-import type { Track } from "#/lib/types";
 
 export const Route = createFileRoute("/_authenticated/ws/$workspaceId/track/")({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { projectId?: string } => ({
+		projectId:
+			typeof search.projectId === "string" && search.projectId
+				? search.projectId
+				: undefined,
+	}),
 	component: trackingApiAvailable
 		? WorkspaceTrackingPage
 		: () => <WorkspaceUnavailable title="Tracking" />,
 });
 
-const TRACKS_SKELETON = (
-	<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-		{[1, 2, 3].map((n) => (
-			<div
-				key={n}
-				className="h-28 rounded-lg bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] motion-safe:animate-pulse p-4 flex flex-col justify-between"
-			>
-				<div className="h-3 w-20 bg-white/5 rounded" />
-				<div className="h-4 w-3/4 bg-white/5 rounded" />
-				<div className="h-3 w-16 bg-white/5 rounded" />
-			</div>
-		))}
-	</div>
-);
-
 function WorkspaceTrackingPage() {
 	const { workspaceId } = Route.useParams();
-
-	const { data: workspace, isLoading: isWorkspaceLoading } =
-		useWorkspaceQuery(workspaceId);
+	const { projectId: searchProjectId } = Route.useSearch();
+	const navigate = Route.useNavigate();
 
 	const {
-		data: tracks = [],
-		isLoading: isTracksLoading,
-		isError,
-		error,
-		refetch,
-		isFetching,
-	} = useTracksQuery(workspaceId);
+		data: workspace,
+		isLoading: isWorkspaceLoading,
+		isError: isWorkspaceError,
+		error: workspaceError,
+		refetch: refetchWorkspace,
+	} = useWorkspaceQuery(workspaceId);
 
-	const startTrackMutation = useStartTrackMutation(workspaceId);
-	const stopTrackMutation = useStopTrackMutation(workspaceId);
-	const pauseTrackMutation = usePauseTrackMutation(workspaceId);
-	const resumeTrackMutation = useResumeTrackMutation(workspaceId);
+	const {
+		data: projects = [],
+		isLoading: isProjectsLoading,
+		isError: isProjectsError,
+		error: projectsError,
+		refetch: refetchProjects,
+	} = useProjectsQuery(workspaceId, false);
 
-	const [newDescription, setNewDescription] = useState("");
-	const [isBillable, setIsBillable] = useState(true);
+	const selectedProject =
+		(searchProjectId
+			? projects.find((p) => p.id === searchProjectId)
+			: undefined) ?? projects[0];
 
-	const { activeTrack, pausedTrack } = useMemo(() => {
-		let running: Track | undefined;
-		let paused: Track | undefined;
-		for (const track of tracks) {
-			if (!running && track.timer_state === "running") {
-				running = track;
-			} else if (!paused && track.timer_state === "paused") {
-				paused = track;
-			}
-			if (running && paused) break;
-		}
-		return { activeTrack: running, pausedTrack: paused };
-	}, [tracks]);
+	if (isWorkspaceLoading || isProjectsLoading) {
+		return (
+			<div className="h-full w-full flex flex-col overflow-hidden">
+				<div className="h-11 px-4 sm:px-5 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-3 shrink-0 motion-safe:animate-pulse">
+					<div className="h-4 w-24 bg-white/[0.06] rounded" />
+					<div className="h-7 w-40 bg-white/[0.05] rounded" />
+				</div>
+				<div className="p-6 flex flex-col gap-3 motion-safe:animate-pulse">
+					<div className="h-10 bg-[var(--color-bg-surface)] rounded-lg" />
+					<div className="h-40 bg-[var(--color-bg-surface)] rounded-lg" />
+				</div>
+			</div>
+		);
+	}
 
-	const handleStartSession = (e: FormEvent) => {
-		e.preventDefault();
-		const trimmedDesc = newDescription.trim();
-		startTrackMutation.mutate({
-			started_at: new Date().toISOString(),
-			description: trimmedDesc || "Live focus block",
-			billable: isBillable,
-			hourly_rate: workspace?.default_hourly_rate ?? 85,
-		});
-		setNewDescription("");
-	};
+	if (isWorkspaceError || !workspace) {
+		return (
+			<div className="h-full w-full p-6 flex flex-col items-center justify-center gap-3 text-center">
+				<p className="text-sm font-medium text-[var(--color-text-body)]">
+					Could not load workspace
+				</p>
+				<p className="text-xs text-[var(--color-text-muted)]">
+					{workspaceError?.message || "Workspace not found"}
+				</p>
+				<button
+					type="button"
+					onClick={() => refetchWorkspace()}
+					className="h-8 px-3 rounded-md bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] text-xs font-medium text-[var(--color-text-heading)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
+				>
+					Retry
+				</button>
+			</div>
+		);
+	}
 
-	const handleStopSession = (id: string) => {
-		stopTrackMutation.mutate(id);
-	};
-
-	const handlePauseSession = (id: string) => {
-		pauseTrackMutation.mutate(id);
-	};
-
-	const handleResumeSession = (id: string) => {
-		resumeTrackMutation.mutate(id);
-	};
+	const isWorkspaceArchived = workspace.archived_at !== null;
 
 	return (
-		<div className="h-full w-full overflow-y-auto px-4 sm:px-6 pt-6 pb-12 max-w-5xl mx-auto flex flex-col gap-6">
-			{/* Header */}
-			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--color-border-subtle)]">
-				<div className="min-w-0">
-					<div className="flex items-center gap-2">
-						<h1 className="text-[clamp(1.375rem,2.5vw,1.75rem)] leading-[1.2] font-semibold text-[var(--color-text-heading)] tracking-[-0.02em] [text-wrap:balance]">
-							Time Tracking
-						</h1>
-						{isFetching && !isTracksLoading ? (
-							<span
-								aria-hidden="true"
-								className="w-1.5 h-1.5 rounded-full bg-[var(--color-text-muted)] motion-safe:animate-ping"
-							/>
-						) : null}
-					</div>
-					<p className="text-[0.8125rem] leading-[1.5] text-[var(--color-text-muted)] mt-1 [text-wrap:pretty]">
-						Live tracking sessions & billable logs for{" "}
-						{isWorkspaceLoading ? "workspace…" : workspace?.name || workspaceId}
-						.
-					</p>
+		<div className="h-full w-full flex flex-col overflow-hidden">
+			{/* Top Header Bar */}
+			<div className="h-11 px-4 sm:px-5 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-3 shrink-0">
+				<div className="flex items-center gap-3 min-w-0">
+					<h1 className="text-[0.8125rem] leading-none font-medium text-[var(--color-text-heading)] shrink-0">
+						Tracking
+					</h1>
+
+					{projects.length > 0 && selectedProject ? (
+						<select
+							aria-label="Project for stints"
+							value={selectedProject.id}
+							onChange={(e) =>
+								void navigate({
+									search: { projectId: e.target.value },
+								})
+							}
+							className="h-7 px-2.5 rounded-[6px] bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)] text-base sm:text-xs font-medium text-[var(--color-text-body)] outline-none focus-visible:border-[var(--color-border-focus)] cursor-pointer max-w-[200px] sm:max-w-[260px]"
+						>
+							{projects.map((p) => (
+								<option
+									key={p.id}
+									value={p.id}
+									className="bg-[var(--color-bg-elevated)] text-[var(--color-text-body)]"
+								>
+									{p.name}
+								</option>
+							))}
+						</select>
+					) : null}
 				</div>
 
 				<div className="flex items-center gap-2 shrink-0">
-					<span className="text-[0.6875rem] font-mono tabular-nums px-2.5 py-1 rounded-md bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]">
-						Rate: ${workspace?.default_hourly_rate ?? 0}/hr baseline
+					<span className="px-2 py-1 rounded-[5px] bg-[var(--color-bg-sunken)] border border-[var(--color-border-subtle)] text-[0.6875rem] font-mono tabular-nums text-[var(--color-text-secondary)]">
+						${workspace.default_hourly_rate}/hr
 					</span>
 				</div>
 			</div>
 
-			{/* Active Live Session Banner (if running or paused) */}
-			{activeTrack ? (
-				<div className="w-full bg-[var(--color-bg-surface)] border border-[var(--color-border-default)] rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-					<div className="min-w-0">
-						<div className="flex items-center gap-2">
-							<span
-								aria-hidden="true"
-								className="w-2 h-2 rounded-full bg-[var(--color-text-heading)] motion-safe:animate-pulse"
-							/>
-							<span className="text-xs font-semibold text-[var(--color-text-heading)] uppercase tracking-[0.05em]">
-								Session In Progress
-							</span>
-						</div>
-						<p className="text-sm leading-[1.4] font-medium text-[var(--color-text-body)] mt-1 break-words">
-							{activeTrack.description || "Active tracking block"}
+			{/* Scrollable Body */}
+			<div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-5 pb-12 flex flex-col gap-4">
+				{isWorkspaceArchived ? (
+					<div className="px-3.5 py-2.5 rounded-lg bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-3">
+						<p className="text-xs leading-[1.5] text-[var(--color-text-secondary)]">
+							This workspace is archived. Stints are read-only until the
+							workspace is restored.
 						</p>
-						<p className="text-xs leading-[1.4] font-mono tabular-nums text-[var(--color-text-muted)] mt-0.5">
-							{activeTrack.billable
-								? `Billable @ $${activeTrack.hourly_rate}/hr`
-								: "Non-billable"}
+						<Link
+							to="/ws/$workspaceId"
+							params={{ workspaceId }}
+							search={{ tab: "overview" }}
+							className="h-7 px-3 rounded-[6px] bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-heading)] flex items-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+						>
+							Open workspace
+						</Link>
+					</div>
+				) : null}
+
+				{isProjectsError ? (
+					<div className="bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-5 text-center flex flex-col items-center gap-2">
+						<p className="text-xs text-[var(--color-text-body)]">
+							Failed to load projects: {projectsError?.message}
 						</p>
-					</div>
-
-					<div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
 						<button
 							type="button"
-							onClick={() => handlePauseSession(activeTrack.id)}
-							disabled={pauseTrackMutation.isPending}
-							className="h-8 px-3 rounded-md bg-[var(--color-bg-active)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-heading)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+							onClick={() => void refetchProjects()}
+							className="h-7 px-2.5 rounded-md text-xs text-[var(--color-text-heading)] bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-border-focus)]"
 						>
-							Pause
-						</button>
-						<button
-							type="button"
-							onClick={() => handleStopSession(activeTrack.id)}
-							disabled={stopTrackMutation.isPending}
-							className="h-8 px-3.5 rounded-md bg-[var(--color-cta-bg)] hover:bg-[var(--color-cta-bg-hover)] text-xs font-medium text-[var(--color-cta-text)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
-						>
-							Stop & Save
+							Retry
 						</button>
 					</div>
-				</div>
-			) : pausedTrack ? (
-				<div className="w-full bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-					<div className="min-w-0">
-						<div className="flex items-center gap-2">
-							<span
-								aria-hidden="true"
-								className="w-2 h-2 rounded-full bg-[var(--color-text-muted)]"
-							/>
-							<span className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-[0.05em]">
-								Session Paused
-							</span>
-						</div>
-						<p className="text-sm leading-[1.4] font-medium text-[var(--color-text-body)] mt-1 break-words">
-							{pausedTrack.description || "Paused session"}
-						</p>
-					</div>
-
-					<div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-						<button
-							type="button"
-							onClick={() => handleResumeSession(pausedTrack.id)}
-							disabled={resumeTrackMutation.isPending}
-							className="h-8 px-3.5 rounded-md bg-[var(--color-cta-bg)] hover:bg-[var(--color-cta-bg-hover)] text-xs font-medium text-[var(--color-cta-text)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
-						>
-							Resume
-						</button>
-						<button
-							type="button"
-							onClick={() => handleStopSession(pausedTrack.id)}
-							disabled={stopTrackMutation.isPending}
-							className="h-8 px-3.5 rounded-md bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-secondary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
-						>
-							Stop & Save
-						</button>
-					</div>
-				</div>
-			) : (
-				/* Quick Start Session Input Bar */
-				<form
-					onSubmit={handleStartSession}
-					className="w-full bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-2 sm:p-2.5 flex flex-wrap sm:flex-nowrap items-center gap-2"
-				>
-					<input
-						type="text"
-						aria-label="Session description"
-						placeholder="What are you working on right now?"
-						value={newDescription}
-						onChange={(e) => setNewDescription(e.target.value)}
-						className="flex-1 min-w-[160px] bg-transparent border-none outline-none text-base sm:text-sm leading-[1.4] text-[var(--color-text-body)] placeholder:text-[var(--color-text-muted)] px-2.5 py-1 focus-visible:ring-1 focus-visible:ring-[var(--color-border-focus)] rounded-md"
-					/>
-					<div className="flex items-center gap-2 ms-auto shrink-0">
-						<button
-							type="button"
-							aria-pressed={isBillable}
-							onClick={() => setIsBillable((prev) => !prev)}
-							className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-border-focus)] ${
-								isBillable
-									? "bg-[var(--color-bg-active)] text-[var(--color-text-heading)] border border-[var(--color-border-default)]"
-									: "bg-[var(--color-bg-hover-tint)] text-[var(--color-text-muted)] border border-transparent"
-							}`}
-						>
-							{isBillable ? "Billable" : "Non-billable"}
-						</button>
-						<button
-							type="submit"
-							disabled={startTrackMutation.isPending}
-							className="h-8 px-3.5 rounded-md bg-[var(--color-cta-bg)] text-[var(--color-cta-text)] hover:bg-[var(--color-cta-bg-hover)] transition-colors motion-safe:active:scale-[0.98] motion-safe:transition-[colors,transform] text-xs font-medium cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
-						>
-							Start Timer
-						</button>
-					</div>
-				</form>
-			)}
-
-			{/* Error State */}
-			{isError ? (
-				<div className="p-4 rounded-lg bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] text-[var(--color-text-body)] flex items-center justify-between gap-3">
-					<span className="text-xs leading-[1.5] text-[var(--color-text-muted)]">
-						Failed to load time tracking sessions:{" "}
-						{error?.message || "Unknown error"}
-					</span>
-					<button
-						type="button"
-						onClick={() => refetch()}
-						className="h-7 px-2.5 rounded-md bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-[var(--color-text-heading)] text-xs cursor-pointer transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
-					>
-						Retry
-					</button>
-				</div>
-			) : null}
-
-			{/* Recent Time Logs Section */}
-			<div className="flex flex-col gap-3">
-				<div className="flex items-center justify-between px-0.5">
-					<h2 className="text-xs leading-[1.25] font-medium uppercase tracking-[0.05em] text-[var(--color-text-muted)]">
-						Recent time sessions
-					</h2>
-					<span className="text-[0.6875rem] text-[var(--color-text-muted)] font-mono tabular-nums">
-						{tracks.length} logged
-					</span>
-				</div>
-
-				{/* Loading State Skeleton */}
-				{isTracksLoading ? (
-					TRACKS_SKELETON
-				) : tracks.length === 0 ? (
-					/* Empty State */
-					<div className="p-8 rounded-lg bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] text-center flex flex-col items-center justify-center gap-1.5">
+				) : !selectedProject ? (
+					<div className="bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] rounded-lg p-8 text-center flex flex-col items-center gap-2">
 						<p className="text-[0.8125rem] font-medium text-[var(--color-text-body)]">
-							No time sessions logged
+							No active projects
 						</p>
 						<p className="text-xs leading-[1.5] text-[var(--color-text-muted)] max-w-sm [text-wrap:pretty]">
-							Start tracking time on tickets or projects in this workspace to
-							see your billable history here.
+							Create an active project in {workspace.name} before starting
+							timers or logging manual stints.
 						</p>
+						<Link
+							to="/ws/$workspaceId"
+							params={{ workspaceId }}
+							search={{ tab: "projects" }}
+							className="mt-1 h-7 px-3 rounded-md bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-heading)] flex items-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+						>
+							View projects
+						</Link>
 					</div>
 				) : (
-					/* Populated Cards */
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-						{tracks.map((trk) => (
-							<ReferenceCard
-								key={trk.id}
-								category={
-									trk.billable
-										? `Billable @ $${trk.hourly_rate}/hr`
-										: "Non-billable"
-								}
-								title={trk.description || "Unlabeled tracking block"}
-								badgeText={
-									trk.timer_state === "running"
-										? "Active Now"
-										: trk.timer_state === "paused"
-											? "Paused"
-											: "Logged"
-								}
-							/>
-						))}
-					</div>
+					<ProjectStintsPanel
+						workspaceId={workspaceId}
+						project={selectedProject}
+						isReadOnly={
+							isWorkspaceArchived || selectedProject.archived_at !== null
+						}
+					/>
 				)}
 			</div>
 		</div>

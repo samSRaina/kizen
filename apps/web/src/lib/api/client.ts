@@ -1,7 +1,7 @@
 import type { ProblemDetails } from "#/lib/types";
 
 export const projectApiAvailable = true;
-export const trackingApiAvailable = false;
+export const trackingApiAvailable = true;
 
 export class ApiError extends Error {
 	constructor(

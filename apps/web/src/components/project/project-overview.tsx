@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Archive, Box, RotateCcw } from "lucide-react";
 import {
 	type KeyboardEvent,
@@ -19,12 +20,17 @@ import type { Project, UpdateProjectRequest } from "#/lib/types";
 
 interface ProjectOverviewProps {
 	project: Project;
+	isWorkspaceArchived?: boolean;
 }
 
 const AUTOSAVE_DEBOUNCE_MS = 500;
 
-export function ProjectOverview({ project }: ProjectOverviewProps) {
+export function ProjectOverview({
+	project,
+	isWorkspaceArchived = false,
+}: ProjectOverviewProps) {
 	const isArchived = project.archived_at !== null;
+	const isReadOnly = isArchived || isWorkspaceArchived;
 	const updateProjectMutation = useUpdateProjectMutation(
 		project.workspace_id,
 		project.id,
@@ -67,8 +73,8 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
 		name: project.name,
 		desc: project.description ?? "",
 	});
-	const isArchivedRef = useRef(isArchived);
-	isArchivedRef.current = isArchived;
+	const isArchivedRef = useRef(isReadOnly);
+	isArchivedRef.current = isReadOnly;
 
 	const mutateUpdateRef = useRef(updateProjectMutation.mutateAsync);
 	mutateUpdateRef.current = updateProjectMutation.mutateAsync;
@@ -292,7 +298,22 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
 		<div className="w-full flex-1 min-h-0 overflow-y-auto">
 			<div className="w-full max-w-[840px] mx-auto px-5 sm:px-8 pt-10 sm:pt-[68px] pb-16 flex flex-col">
 				{/* Archived Read-only Banner */}
-				{isArchived ? (
+				{isWorkspaceArchived ? (
+					<div className="mb-6 px-3.5 py-2.5 rounded-lg bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-3">
+						<p className="text-xs leading-[1.5] text-[var(--color-text-secondary)]">
+							Parent workspace is archived. Restore the workspace to edit or
+							manage this project.
+						</p>
+						<Link
+							to="/ws/$workspaceId"
+							params={{ workspaceId: project.workspace_id }}
+							search={{ tab: "overview" }}
+							className="h-7 px-3 rounded-[6px] bg-[var(--color-bg-surface-hover)] border border-[var(--color-border-subtle)] hover:bg-[var(--color-bg-active-hover)] text-xs font-medium text-[var(--color-text-heading)] flex items-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+						>
+							Open workspace
+						</Link>
+					</div>
+				) : isArchived ? (
 					<div className="mb-6 px-3.5 py-2.5 rounded-lg bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-3">
 						<p className="text-xs leading-[1.5] text-[var(--color-text-secondary)]">
 							This project was archived on{" "}
@@ -332,7 +353,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
 						aria-label="Project name"
 						placeholder="Project name"
 						value={nameDraft}
-						readOnly={isArchived}
+						readOnly={isReadOnly}
 						onChange={(e) => {
 							const next = e.target.value;
 							setNameDraft(next);
@@ -341,7 +362,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
 						onBlur={() => void flushSave()}
 						onKeyDown={handleTitleKeyDown}
 						className={`w-full -mx-2 px-2 py-1 rounded-[6px] bg-transparent border border-transparent text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.02em] text-[var(--color-text-heading)] placeholder:text-[var(--color-text-muted)] outline-none transition-colors ${
-							isArchived
+							isReadOnly
 								? "cursor-default"
 								: "hover:bg-[var(--color-bg-hover-tint)] focus-visible:bg-[var(--color-bg-sunken)] focus-visible:border-[var(--color-border-subtle)]"
 						}`}
@@ -354,9 +375,9 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
 						aria-label="Project description"
 						rows={1}
 						value={descDraft}
-						readOnly={isArchived}
+						readOnly={isReadOnly}
 						placeholder={
-							isArchived ? "No description" : "Add a short description…"
+							isReadOnly ? "No description" : "Add a short description…"
 						}
 						onChange={(e) => {
 							const next = e.target.value;
@@ -367,7 +388,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
 						onBlur={() => void flushSave()}
 						onKeyDown={handleDescKeyDown}
 						className={`w-full -mx-2 px-2 py-1 rounded-[6px] bg-transparent border border-transparent text-[0.875rem] leading-[1.5] text-[var(--color-text-secondary)] placeholder:text-[var(--color-text-muted)] outline-none resize-none overflow-hidden transition-colors ${
-							isArchived
+							isReadOnly
 								? "cursor-default"
 								: "hover:bg-[var(--color-bg-hover-tint)] focus-visible:bg-[var(--color-bg-sunken)] focus-visible:border-[var(--color-border-subtle)]"
 						}`}
@@ -437,7 +458,7 @@ export function ProjectOverview({ project }: ProjectOverviewProps) {
 						) : null}
 					</div>
 
-					{!isArchived ? (
+					{!isReadOnly ? (
 						<button
 							type="button"
 							disabled={isArchiving}

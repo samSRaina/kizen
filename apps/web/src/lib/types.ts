@@ -11,6 +11,7 @@ export type ProblemDetails = components["schemas"]["ProblemDetails"];
 
 export type Workspace = components["schemas"]["Workspace"];
 export type CreateWorkspaceRequest = components["schemas"]["CreateWorkspace"];
+export type UpdateWorkspaceRequest = components["schemas"]["UpdateWorkspace"];
 
 export type Project = components["schemas"]["Project"];
 export type CreateProjectRequest = components["schemas"]["CreateProject"];
@@ -44,16 +45,19 @@ export type LabelNameRequest = components["schemas"]["LabelName"];
 export type MoveTaskRequest = components["schemas"]["MoveTask"];
 export type BoardState = components["schemas"]["BoardState"];
 
+export type Stint = components["schemas"]["Stint"];
+export type StintSource = Stint["source"];
+export type StintRevision = components["schemas"]["StintRevision"];
+export type CreateManualStintRequest =
+	components["schemas"]["CreateManualStint"];
+export type StartProjectStintRequest =
+	components["schemas"]["StartProjectStint"];
+export type ReviseStintRequest = components["schemas"]["ReviseStint"];
+
 // ---------------------------------------------------------------------------
 // Legacy UI-only types for routes/endpoints not yet present in OpenAPI
 // (kept isolated so unmounted Tracking views continue type-checking).
 // ---------------------------------------------------------------------------
-
-export interface UpdateWorkspaceRequest {
-	name?: string;
-	default_hourly_rate?: number;
-	description?: string | null;
-}
 
 export type TimerState = "running" | "paused" | "stopped";
 

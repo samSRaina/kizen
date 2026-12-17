@@ -14,7 +14,8 @@ export const queryKeys = {
 	},
 	workspaces: {
 		all: ["workspaces"] as const,
-		list: () => [...queryKeys.workspaces.all, "list"] as const,
+		list: (archived = false) =>
+			[...queryKeys.workspaces.all, "list", { archived }] as const,
 		lists: () => [...queryKeys.workspaces.all, "list"] as const,
 		detail: (id: string) =>
 			[...queryKeys.workspaces.all, "detail", id] as const,
@@ -54,6 +55,34 @@ export const queryKeys = {
 		all: ["labels"] as const,
 		list: (workspaceId: string, projectId: string) =>
 			[...queryKeys.labels.all, "list", { workspaceId, projectId }] as const,
+	},
+	stints: {
+		all: ["stints"] as const,
+		lists: () => [...queryKeys.stints.all, "list"] as const,
+		list: (
+			workspaceId: string,
+			projectId: string,
+			from: string,
+			until: string,
+			includeExcluded = false,
+		) =>
+			[
+				...queryKeys.stints.all,
+				"list",
+				{ workspaceId, projectId, from, until, includeExcluded },
+			] as const,
+		detail: (workspaceId: string, projectId: string, stintId: string) =>
+			[
+				...queryKeys.stints.all,
+				"detail",
+				{ workspaceId, projectId, stintId },
+			] as const,
+		revisions: (workspaceId: string, projectId: string, stintId: string) =>
+			[
+				...queryKeys.stints.all,
+				"revisions",
+				{ workspaceId, projectId, stintId },
+			] as const,
 	},
 	tracks: {
 		all: ["tracks"] as const,

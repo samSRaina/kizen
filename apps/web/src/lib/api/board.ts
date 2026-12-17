@@ -44,6 +44,7 @@ export function useHeartbeatStintMutation() {
 				void Promise.all([
 					queryClient.invalidateQueries({ queryKey: queryKeys.board.state() }),
 					queryClient.invalidateQueries({ queryKey: queryKeys.tasks.lists() }),
+					queryClient.invalidateQueries({ queryKey: queryKeys.stints.lists() }),
 				]);
 			}
 		},
@@ -62,6 +63,7 @@ export function useStopStintMutation() {
 			void Promise.all([
 				queryClient.invalidateQueries({ queryKey: queryKeys.board.state() }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.tasks.lists() }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.stints.lists() }),
 			]);
 		},
 	});

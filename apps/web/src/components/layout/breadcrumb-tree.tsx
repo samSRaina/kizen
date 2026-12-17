@@ -6,7 +6,7 @@ import { CreateWorkspaceModal } from "#/components/modals/create-workspace-modal
 import { useDismissableMenu } from "#/hooks/use-dismissable-menu";
 import { projectApiAvailable } from "#/lib/api/client";
 import { useProjectQuery, useProjectsQuery } from "#/lib/api/projects";
-import { useWorkspacesQuery } from "#/lib/api/workspaces";
+import { useWorkspaceQuery, useWorkspacesQuery } from "#/lib/api/workspaces";
 import { parseWorkspaceRoute } from "#/lib/routes";
 
 interface BreadcrumbTreeProps {
@@ -31,6 +31,7 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 	const projectTriggerRef = useRef<HTMLButtonElement>(null);
 
 	const { data: workspaces = [] } = useWorkspacesQuery();
+	const { data: activeWorkspaceDetail } = useWorkspaceQuery(activeWorkspaceId);
 	const { data: projects = [] } = useProjectsQuery(
 		projectApiAvailable ? activeWorkspaceId : null,
 	);
@@ -40,7 +41,8 @@ export function BreadcrumbTree({ onOpenCreateWorkspace }: BreadcrumbTreeProps) {
 	);
 
 	const currentWorkspace = activeWorkspaceId
-		? (workspaces.find((w) => w.id === activeWorkspaceId) ?? {
+		? (workspaces.find((w) => w.id === activeWorkspaceId) ??
+			activeWorkspaceDetail ?? {
 				id: activeWorkspaceId,
 				name: activeWorkspaceId,
 			})
