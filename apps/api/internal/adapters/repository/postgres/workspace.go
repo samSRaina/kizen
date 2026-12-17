@@ -116,7 +116,7 @@ func (r *WorkspaceRepository) setArchived(ctx context.Context, owner string, id 
 		if archive {
 			contains := false
 			if b.active.ID.Valid {
-				contains, err = b.WorkspaceContainsTask(ctx, gen.WorkspaceContainsTaskParams{OwnerID: owner, WorkspaceID: uid(id), TaskID: b.active.TaskID})
+				contains, err = b.WorkspaceContainsProject(ctx, gen.WorkspaceContainsProjectParams{OwnerID: owner, WorkspaceID: uid(id), ProjectID: b.active.ProjectID})
 				if err != nil {
 					return err
 				}

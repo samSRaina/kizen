@@ -180,22 +180,22 @@ func (q *Queries) UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams
 	return i, err
 }
 
-const workspaceContainsTask = `-- name: WorkspaceContainsTask :one
+const workspaceContainsProject = `-- name: WorkspaceContainsProject :one
 SELECT EXISTS (
-    SELECT 1 FROM tasks t JOIN projects p ON p.id=t.project_id
+    SELECT 1 FROM projects p
     JOIN workspaces w ON w.id=p.workspace_id
-    WHERE t.id=$1 AND w.id=$2 AND w.owner_id=$3
+    WHERE p.id=$1 AND w.id=$2 AND w.owner_id=$3
 )
 `
 
-type WorkspaceContainsTaskParams struct {
-	TaskID      pgtype.UUID
+type WorkspaceContainsProjectParams struct {
+	ProjectID   pgtype.UUID
 	WorkspaceID pgtype.UUID
 	OwnerID     string
 }
 
-func (q *Queries) WorkspaceContainsTask(ctx context.Context, arg WorkspaceContainsTaskParams) (bool, error) {
-	row := q.db.QueryRow(ctx, workspaceContainsTask, arg.TaskID, arg.WorkspaceID, arg.OwnerID)
+func (q *Queries) WorkspaceContainsProject(ctx context.Context, arg WorkspaceContainsProjectParams) (bool, error) {
+	row := q.db.QueryRow(ctx, workspaceContainsProject, arg.ProjectID, arg.WorkspaceID, arg.OwnerID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

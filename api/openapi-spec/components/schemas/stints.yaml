@@ -1,0 +1,118 @@
+Stint:
+  type: object
+  required: [id, workspace_id, project_id, task_id, source, description, created_at, started_at, ended_at, original_start, original_end, revision, excluded]
+  properties:
+    id:
+      $ref: ./common.yaml#/UUID
+    workspace_id:
+      $ref: ./common.yaml#/UUID
+    project_id:
+      $ref: ./common.yaml#/UUID
+    task_id:
+      type: string
+      format: uuid
+      nullable: true
+      x-go-type: uuid.UUID
+      x-go-type-import:
+        path: uuid
+    source:
+      type: string
+      enum: [automatic, manual]
+    description:
+      type: string
+      nullable: true
+    created_at:
+      type: string
+      format: date-time
+    started_at:
+      type: string
+      format: date-time
+    ended_at:
+      type: string
+      format: date-time
+      nullable: true
+    original_start:
+      type: string
+      format: date-time
+    original_end:
+      type: string
+      format: date-time
+      nullable: true
+    revision:
+      type: integer
+      format: int64
+      minimum: 0
+    excluded:
+      type: boolean
+CreateManualStint:
+  type: object
+  additionalProperties: false
+  required: [started_at, ended_at]
+  properties:
+    task_id:
+      $ref: ./common.yaml#/UUID
+    description:
+      type: string
+    started_at:
+      type: string
+      format: date-time
+    ended_at:
+      type: string
+      format: date-time
+StartProjectStint:
+  type: object
+  additionalProperties: false
+  required: [expected_revision]
+  properties:
+    expected_revision:
+      description: Current owner board revision from GET /board.
+      type: integer
+      format: int64
+      minimum: 0
+    description:
+      type: string
+ReviseStint:
+  type: object
+  additionalProperties: false
+  required: [expected_revision, started_at, ended_at, excluded, reason]
+  properties:
+    expected_revision:
+      description: Current stint revision, initially zero.
+      type: integer
+      format: int64
+      minimum: 0
+    started_at:
+      type: string
+      format: date-time
+    ended_at:
+      type: string
+      format: date-time
+    excluded:
+      type: boolean
+    reason:
+      type: string
+      minLength: 1
+StintRevision:
+  type: object
+  required: [stint_id, revision, started_at, ended_at, excluded, reason, changed_by, changed_at]
+  properties:
+    stint_id:
+      $ref: ./common.yaml#/UUID
+    revision:
+      type: integer
+      format: int64
+    started_at:
+      type: string
+      format: date-time
+    ended_at:
+      type: string
+      format: date-time
+    excluded:
+      type: boolean
+    reason:
+      type: string
+    changed_by:
+      type: string
+    changed_at:
+      type: string
+      format: date-time

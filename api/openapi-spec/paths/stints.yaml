@@ -1,0 +1,234 @@
+collection:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+  get:
+    tags: [Stints]
+    operationId: listStints
+    summary: List effective entries intersecting the half-open time window, newest first
+    parameters:
+      - in: query
+        name: from
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: until
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: include_excluded
+        schema:
+          type: boolean
+          default: false
+    responses:
+      "200":
+        description: Stint response
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/stints.yaml#/Stint
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+  post:
+    tags: [Stints]
+    operationId: createManualStint
+    summary: Record completed work with an optional task. End must follow start and cannot be in the future. Overlapping entries conflict across all workspaces.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stints.yaml#/CreateManualStint
+    responses:
+      "201":
+        description: Stint response
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/stints.yaml#/Stint
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "413":
+        $ref: ../components/responses/problems.yaml#/Problem413
+      "415":
+        $ref: ../components/responses/problems.yaml#/Problem415
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+      "409":
+        description: Archived parent, stale revision, open entry or overlapping time
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails
+start:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+  post:
+    tags: [Stints]
+    operationId: startProjectStint
+    summary: Start a project timer without a task, stopping any current work. Use board heartbeat and stop with the returned ID.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stints.yaml#/StartProjectStint
+    responses:
+      "201":
+        description: Stint response
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/stints.yaml#/Stint
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "413":
+        $ref: ../components/responses/problems.yaml#/Problem413
+      "415":
+        $ref: ../components/responses/problems.yaml#/Problem415
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+      "409":
+        description: Archived parent, stale revision, open entry or overlapping time
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails
+item:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+    - in: path
+      name: stintID
+      required: true
+      schema:
+        $ref: ../components/schemas/common.yaml#/UUID
+  get:
+    tags: [Stints]
+    operationId: getStint
+    summary: Read a stint including original times and excluded entries
+    responses:
+      "200":
+        description: Stint response
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/stints.yaml#/Stint
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+revisions:
+  parameters:
+    - $ref: ../components/parameters/pathIds.yaml#/WorkspaceID
+    - $ref: ../components/parameters/pathIds.yaml#/ProjectID
+    - in: path
+      name: stintID
+      required: true
+      schema:
+        $ref: ../components/schemas/common.yaml#/UUID
+  get:
+    tags: [Stints]
+    operationId: listStintRevisions
+    summary: List revisions in ascending order, excluding the original recording
+    responses:
+      "200":
+        description: StintRevision response
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: ../components/schemas/stints.yaml#/StintRevision
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+  post:
+    tags: [Stints]
+    operationId: reviseStint
+    summary: Append a correction to completed work. Send the full interval and exclusion state. Restoring an excluded entry checks for overlaps again.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stints.yaml#/ReviseStint
+    responses:
+      "201":
+        description: Stint response
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/stints.yaml#/Stint
+      "400":
+        $ref: ../components/responses/problems.yaml#/Problem400
+      "401":
+        $ref: ../components/responses/problems.yaml#/Problem401
+      "403":
+        $ref: ../components/responses/problems.yaml#/Problem403
+      "404":
+        $ref: ../components/responses/problems.yaml#/Problem404
+      "413":
+        $ref: ../components/responses/problems.yaml#/Problem413
+      "415":
+        $ref: ../components/responses/problems.yaml#/Problem415
+      "500":
+        $ref: ../components/responses/problems.yaml#/Problem500
+      "502":
+        $ref: ../components/responses/problems.yaml#/Problem502
+      "409":
+        description: Archived parent, stale revision, open entry or overlapping time
+        content:
+          application/problem+json:
+            schema:
+              $ref: ../components/schemas/errors.yaml#/ProblemDetails

@@ -45,13 +45,13 @@ type PresenceRepository interface {
 	Expire(ctx context.Context, ownerID string, stintID uuid.UUID, now time.Time) (expired bool, err error)
 }
 
-// Manual entries and revisions must fall inside the project's and workspace's
-// active periods. A revision preserves the original record and previous edits.
 type EntryRepository interface {
-	ListEntries(ctx context.Context, scope task.Scope, period Interval) ([]Stint, error)
-	CreateManual(ctx context.Context, scope task.Scope, taskID *uuid.UUID, period Interval) (Stint, error)
-	ReviseManual(ctx context.Context, scope task.Scope, stintID uuid.UUID, expectedRevision int64, period Interval, reason string) (ManualRevision, error)
-	ManualHistory(ctx context.Context, scope task.Scope, stintID uuid.UUID) ([]ManualRevision, error)
+	List(ctx context.Context, scope task.Scope, filter Filter) ([]Stint, error)
+	Get(ctx context.Context, scope task.Scope, id uuid.UUID) (Stint, error)
+	CreateManual(ctx context.Context, scope task.Scope, input ManualInput) (Stint, error)
+	Start(ctx context.Context, scope task.Scope, input StartInput) (Stint, error)
+	Revise(ctx context.Context, scope task.Scope, id uuid.UUID, input RevisionInput) (Stint, error)
+	History(ctx context.Context, scope task.Scope, id uuid.UUID) ([]Revision, error)
 }
 
 // AllocationRepository reviews an owner's elapsed time across all workspaces.

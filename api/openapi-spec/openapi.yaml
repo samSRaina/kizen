@@ -18,6 +18,8 @@ tags:
   description: Projects nested inside workspaces
 - name: Tasks
   description: Project tasks and lifecycle status transitions
+- name: Stints
+  description: Project time entries and revision history
 paths:
   /healthz:
     $ref: ./paths/health.yaml#/healthz
@@ -49,6 +51,14 @@ paths:
     $ref: ./paths/tasks.yaml#/label
   /ws/{workspaceID}/p/{projectID}/tasks/{taskID}/move:
     $ref: ./paths/tasks.yaml#/move
+  /ws/{workspaceID}/p/{projectID}/stints:
+    $ref: ./paths/stints.yaml#/collection
+  /ws/{workspaceID}/p/{projectID}/stints/start:
+    $ref: ./paths/stints.yaml#/start
+  /ws/{workspaceID}/p/{projectID}/stints/{stintID}:
+    $ref: ./paths/stints.yaml#/item
+  /ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions:
+    $ref: ./paths/stints.yaml#/revisions
   /board:
     $ref: ./paths/tasks.yaml#/board
   /board/{stintID}/heartbeat:
@@ -118,5 +128,15 @@ components:
       $ref: ./components/schemas/tasks.yaml#/ProjectLabel
     MoveTask:
       $ref: ./components/schemas/tasks.yaml#/MoveTask
+    Stint:
+      $ref: ./components/schemas/stints.yaml#/Stint
+    StintRevision:
+      $ref: ./components/schemas/stints.yaml#/StintRevision
+    CreateManualStint:
+      $ref: ./components/schemas/stints.yaml#/CreateManualStint
+    StartProjectStint:
+      $ref: ./components/schemas/stints.yaml#/StartProjectStint
+    ReviseStint:
+      $ref: ./components/schemas/stints.yaml#/ReviseStint
     BoardState:
       $ref: ./components/schemas/tasks.yaml#/BoardState

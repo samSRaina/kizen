@@ -1,7 +1,5 @@
 package stint
 
-// Planned service contract. Enable individual methods as they are implemented.
-/*
 import (
 	"context"
 	"uuid"
@@ -9,26 +7,34 @@ import (
 	"github.com/samsraina/kizen/internal/domain/task"
 )
 
-type UseCases interface {
-	// Board
-	State(ctx context.Context, ownerID string) (BoardState, error)
-	MoveTask(ctx context.Context, scope task.Scope, move Move) (BoardState, error)
-	Stop(ctx context.Context, ownerID string, command BoardCommand) (BoardState, error)
-
-	// Presence
-	RecordPresence(ctx context.Context, ownerID string, stintID uuid.UUID) error
-	ExpireIfInactive(ctx context.Context, ownerID string, stintID uuid.UUID) (expired bool, err error)
-
-	// Entry
-	ListEntries(ctx context.Context, scope task.Scope, period Interval) ([]Stint, error)
-	CreateManual(ctx context.Context, scope task.Scope, taskID *uuid.UUID, period Interval) (Stint, error)
-	ReviseManual(ctx context.Context, scope task.Scope, stintID uuid.UUID, expectedRevision int64, period Interval, reason string) (ManualRevision, error)
-	ManualHistory(ctx context.Context, scope task.Scope, stintID uuid.UUID) ([]ManualRevision, error)
-
-	// Allocation
-	ListOverlaps(ctx context.Context, ownerID string, period Interval) ([]Overlap, error)
-	ListAllocations(ctx context.Context, ownerID string, period Interval) ([]Allocation, error)
-	ReplaceAllocations(ctx context.Context, ownerID string, period Interval, expected, replacement []Allocation, reason string) (AllocationRevision, error)
-	AllocationHistory(ctx context.Context, ownerID string, period Interval) ([]AllocationRevision, error)
+type Filter struct {
+	Interval
+	IncludeExcluded bool
 }
-*/
+
+type ManualInput struct {
+	Interval
+	TaskID      *uuid.UUID
+	Description *string
+}
+
+type StartInput struct {
+	ExpectedRevision int64 // Owner board revision.
+	Description      *string
+}
+
+type RevisionInput struct {
+	ExpectedRevision int64 // Entry revision, initially zero.
+	Interval
+	Excluded bool
+	Reason   string
+}
+
+type UseCases interface {
+	List(ctx context.Context, scope task.Scope, filter Filter) ([]Stint, error)
+	Get(ctx context.Context, scope task.Scope, id uuid.UUID) (Stint, error)
+	CreateManual(ctx context.Context, scope task.Scope, input ManualInput) (Stint, error)
+	Start(ctx context.Context, scope task.Scope, input StartInput) (Stint, error)
+	Revise(ctx context.Context, scope task.Scope, id uuid.UUID, input RevisionInput) (Stint, error)
+	History(ctx context.Context, scope task.Scope, id uuid.UUID) ([]Revision, error)
+}

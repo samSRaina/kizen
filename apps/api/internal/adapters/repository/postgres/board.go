@@ -8,6 +8,7 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/samsraina/kizen/internal/adapters/repository/postgres/gen"
 	"github.com/samsraina/kizen/internal/domain/task"
 )
@@ -40,8 +41,8 @@ func (b *boardTx) lock(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if b.now.Sub(b.active.LastSeen) >= 2*time.Minute {
-		if err = b.stop(ctx, b.active.LastSeen); err != nil {
+	if b.now.Sub(b.active.LastSeen.Time) >= 2*time.Minute {
+		if err = b.stop(ctx, b.active.LastSeen.Time); err != nil {
 			return err
 		}
 		b.revision++
@@ -87,10 +88,10 @@ func (b *boardTx) end(ctx context.Context, at time.Time) error {
 
 func (b *boardTx) stop(ctx context.Context, at time.Time) error {
 	id := b.active.TaskID
-	project, err := b.StintProject(ctx, gen.StintProjectParams{OwnerID: b.owner, ID: id})
-	if err != nil {
-		return err
+	if !id.Valid {
+		return b.end(ctx, at)
 	}
+	project := b.active.ProjectID
 	v, err := b.load(ctx, project.Bytes, id.Bytes)
 	if err != nil {
 		return err
@@ -119,7 +120,7 @@ func (b *boardTx) start(ctx context.Context, id uuid.UUID) error {
 			return err
 		}
 	}
-	return b.BeginStint(ctx, gen.BeginStintParams{OwnerID: b.owner, TaskID: uid(id), StartedAt: b.now})
+	return b.BeginStint(ctx, gen.BeginStintParams{OwnerID: b.owner, TaskID: uid(id), StartedAt: pgtype.Timestamptz{Time: b.now, Valid: true}})
 }
 
 func (r *TaskRepository) Move(ctx context.Context, s task.Scope, id uuid.UUID, in task.MoveInput) error {
@@ -186,7 +187,9 @@ func (r *TaskRepository) Board(ctx context.Context, owner string) (out task.Boar
 		out.Revision = b.revision
 		if b.active.ID.Valid {
 			out.ActiveID = new(uuid.UUID(b.active.ID.Bytes))
-			out.TaskID = new(uuid.UUID(b.active.TaskID.Bytes))
+			if b.active.TaskID.Valid {
+				out.TaskID = new(uuid.UUID(b.active.TaskID.Bytes))
+			}
 		}
 		return nil
 	})

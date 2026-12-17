@@ -13,7 +13,7 @@ import (
 )
 
 const activeStint = `-- name: ActiveStint :one
-SELECT id, owner_id, task_id, started_at, last_seen, ended_at FROM stints WHERE owner_id=$1 AND ended_at IS NULL
+SELECT id, owner_id, task_id, started_at, last_seen, ended_at, project_id, source, description, created_at FROM stints WHERE owner_id=$1 AND ended_at IS NULL
 `
 
 func (q *Queries) ActiveStint(ctx context.Context, ownerID string) (Stint, error) {
@@ -26,22 +26,28 @@ func (q *Queries) ActiveStint(ctx context.Context, ownerID string) (Stint, error
 		&i.StartedAt,
 		&i.LastSeen,
 		&i.EndedAt,
+		&i.ProjectID,
+		&i.Source,
+		&i.Description,
+		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const beginStint = `-- name: BeginStint :exec
-INSERT INTO stints(owner_id,task_id,started_at,last_seen) VALUES($1,$2,$3,$3)
+INSERT INTO stints(owner_id,task_id,project_id,started_at,last_seen)
+SELECT $1::text,t.id,t.project_id,$2::timestamptz,$2
+FROM tasks t WHERE t.id=$3
 `
 
 type BeginStintParams struct {
 	OwnerID   string
+	StartedAt pgtype.Timestamptz
 	TaskID    pgtype.UUID
-	StartedAt time.Time
 }
 
 func (q *Queries) BeginStint(ctx context.Context, arg BeginStintParams) error {
-	_, err := q.db.Exec(ctx, beginStint, arg.OwnerID, arg.TaskID, arg.StartedAt)
+	_, err := q.db.Exec(ctx, beginStint, arg.OwnerID, arg.StartedAt, arg.TaskID)
 	return err
 }
 
@@ -148,21 +154,4 @@ func (q *Queries) StintEnded(ctx context.Context, arg StintEndedParams) (bool, e
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const stintProject = `-- name: StintProject :one
-SELECT t.project_id FROM tasks t JOIN projects p ON p.id=t.project_id JOIN workspaces w ON w.id=p.workspace_id
-WHERE w.owner_id=$1 AND t.id=$2
-`
-
-type StintProjectParams struct {
-	OwnerID string
-	ID      pgtype.UUID
-}
-
-func (q *Queries) StintProject(ctx context.Context, arg StintProjectParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, stintProject, arg.OwnerID, arg.ID)
-	var project_id pgtype.UUID
-	err := row.Scan(&project_id)
-	return project_id, err
 }

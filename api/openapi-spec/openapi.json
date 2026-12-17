@@ -35,6 +35,10 @@
     {
       "name": "Tasks",
       "description": "Project tasks and lifecycle status transitions"
+    },
+    {
+      "name": "Stints",
+      "description": "Project time entries and revision history"
     }
   ],
   "paths": {
@@ -1347,6 +1351,396 @@
         }
       }
     },
+    "/ws/{workspaceID}/p/{projectID}/stints": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceID"
+        },
+        {
+          "$ref": "#/components/parameters/ProjectID"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Stints"
+        ],
+        "operationId": "listStints",
+        "summary": "List effective entries intersecting the half-open time window, newest first",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_excluded",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stint response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Stint"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Stints"
+        ],
+        "operationId": "createManualStint",
+        "summary": "Record completed work with an optional task. End must follow start and cannot be in the future. Overlapping entries conflict across all workspaces.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateManualStint"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stint response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stint"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "description": "Archived parent, stale revision, open entry or overlapping time",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      }
+    },
+    "/ws/{workspaceID}/p/{projectID}/stints/start": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceID"
+        },
+        {
+          "$ref": "#/components/parameters/ProjectID"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Stints"
+        ],
+        "operationId": "startProjectStint",
+        "summary": "Start a project timer without a task, stopping any current work. Use board heartbeat and stop with the returned ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartProjectStint"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stint response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stint"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "description": "Archived parent, stale revision, open entry or overlapping time",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      }
+    },
+    "/ws/{workspaceID}/p/{projectID}/stints/{stintID}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceID"
+        },
+        {
+          "$ref": "#/components/parameters/ProjectID"
+        },
+        {
+          "in": "path",
+          "name": "stintID",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/UUID"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Stints"
+        ],
+        "operationId": "getStint",
+        "summary": "Read a stint including original times and excluded entries",
+        "responses": {
+          "200": {
+            "description": "Stint response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stint"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      }
+    },
+    "/ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceID"
+        },
+        {
+          "$ref": "#/components/parameters/ProjectID"
+        },
+        {
+          "in": "path",
+          "name": "stintID",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/UUID"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Stints"
+        ],
+        "operationId": "listStintRevisions",
+        "summary": "List revisions in ascending order, excluding the original recording",
+        "responses": {
+          "200": {
+            "description": "StintRevision response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StintRevision"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Stints"
+        ],
+        "operationId": "reviseStint",
+        "summary": "Append a correction to completed work. Send the full interval and exclusion state. Restoring an excluded entry checks for overlaps again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseStint"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stint response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stint"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "description": "Archived parent, stale revision, open entry or overlapping time",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem502"
+          }
+        }
+      }
+    },
     "/board": {
       "parameters": [],
       "get": {
@@ -2099,6 +2493,204 @@
           "operation_id",
           "expected_revision"
         ]
+      },
+      "Stint": {
+        "type": "object",
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "task_id",
+          "source",
+          "description",
+          "created_at",
+          "started_at",
+          "ended_at",
+          "original_start",
+          "original_end",
+          "revision",
+          "excluded"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "workspace_id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "project_id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "x-go-type": "uuid.UUID",
+            "x-go-type-import": {
+              "path": "uuid"
+            }
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "manual"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "original_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "original_end": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "excluded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StintRevision": {
+        "type": "object",
+        "required": [
+          "stint_id",
+          "revision",
+          "started_at",
+          "ended_at",
+          "excluded",
+          "reason",
+          "changed_by",
+          "changed_at"
+        ],
+        "properties": {
+          "stint_id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "excluded": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "changed_by": {
+            "type": "string"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateManualStint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "started_at",
+          "ended_at"
+        ],
+        "properties": {
+          "task_id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "description": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StartProjectStint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected_revision"
+        ],
+        "properties": {
+          "expected_revision": {
+            "description": "Current owner board revision from GET /board.",
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "ReviseStint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expected_revision",
+          "started_at",
+          "ended_at",
+          "excluded",
+          "reason"
+        ],
+        "properties": {
+          "expected_revision": {
+            "description": "Current stint revision, initially zero.",
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "excluded": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       },
       "BoardState": {
         "type": "object",

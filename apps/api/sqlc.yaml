@@ -13,3 +13,8 @@ sql:
         overrides:
           - db_type: timestamptz
             go_type: time.Time
+          # COALESCE remains null for a running timer without revisions.
+          - column: effective_stints.ended_at
+            go_type:
+              import: github.com/jackc/pgx/v5/pgtype
+              type: Timestamptz

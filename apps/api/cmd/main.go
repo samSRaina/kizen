@@ -66,12 +66,13 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	workspaces := service.NewWorkspaceService(postgres.NewWorkspaceRepository(pool))
 	projects := service.NewService(postgres.NewRepository(pool))
 	tasks := postgres.NewTaskRepository(pool)
+	stints := service.NewStintService(postgres.NewStintRepository(pool))
 
 	router, err := httptransport.NewRouter(httptransport.RouterConfig{
 		Logger:      logger,
 		WebOrigin:   trustedOrigin,
 		RequireAuth: middleware.NewAuthentication(auth, logger.With("component", "authentication")).Require,
-		Server:      httptransport.NewServer(workspaces, projects, service.NewTaskService(tasks), func(ctx context.Context) error { return pingDatabase(ctx, pool.Ping) }),
+		Server:      httptransport.NewServer(workspaces, projects, service.NewTaskService(tasks), stints, func(ctx context.Context) error { return pingDatabase(ctx, pool.Ping) }),
 	})
 
 	if err != nil {

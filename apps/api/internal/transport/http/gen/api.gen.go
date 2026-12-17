@@ -18,6 +18,24 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for StintSource.
+const (
+	Automatic StintSource = "automatic"
+	Manual    StintSource = "manual"
+)
+
+// Valid indicates whether the value is a known member of the StintSource enum.
+func (e StintSource) Valid() bool {
+	switch e {
+	case Automatic:
+		return true
+	case Manual:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskPriority.
 const (
 	Critical TaskPriority = "critical"
@@ -74,6 +92,14 @@ type BoardState struct {
 	ActiveStintId *UUID `json:"active_stint_id,omitempty"`
 	Revision      int64 `json:"revision"`
 	TaskId        *UUID `json:"task_id,omitempty"`
+}
+
+// CreateManualStint defines model for CreateManualStint.
+type CreateManualStint struct {
+	Description *string   `json:"description,omitempty"`
+	EndedAt     time.Time `json:"ended_at"`
+	StartedAt   time.Time `json:"started_at"`
+	TaskId      *UUID     `json:"task_id,omitempty"`
 }
 
 // CreateProject defines model for CreateProject.
@@ -152,6 +178,57 @@ type ProjectLabel struct {
 	Id        UUID   `json:"id"`
 	Name      string `json:"name"`
 	ProjectId UUID   `json:"project_id"`
+}
+
+// ReviseStint defines model for ReviseStint.
+type ReviseStint struct {
+	EndedAt  time.Time `json:"ended_at"`
+	Excluded bool      `json:"excluded"`
+
+	// ExpectedRevision Current stint revision, initially zero.
+	ExpectedRevision int64     `json:"expected_revision"`
+	Reason           string    `json:"reason"`
+	StartedAt        time.Time `json:"started_at"`
+}
+
+// StartProjectStint defines model for StartProjectStint.
+type StartProjectStint struct {
+	Description *string `json:"description,omitempty"`
+
+	// ExpectedRevision Current owner board revision from GET /board.
+	ExpectedRevision int64 `json:"expected_revision"`
+}
+
+// Stint defines model for Stint.
+type Stint struct {
+	CreatedAt     time.Time   `json:"created_at"`
+	Description   *string     `json:"description"`
+	EndedAt       *time.Time  `json:"ended_at"`
+	Excluded      bool        `json:"excluded"`
+	Id            UUID        `json:"id"`
+	OriginalEnd   *time.Time  `json:"original_end"`
+	OriginalStart time.Time   `json:"original_start"`
+	ProjectId     UUID        `json:"project_id"`
+	Revision      int64       `json:"revision"`
+	Source        StintSource `json:"source"`
+	StartedAt     time.Time   `json:"started_at"`
+	TaskId        *uuid.UUID  `json:"task_id"`
+	WorkspaceId   UUID        `json:"workspace_id"`
+}
+
+// StintSource defines model for Stint.Source.
+type StintSource string
+
+// StintRevision defines model for StintRevision.
+type StintRevision struct {
+	ChangedAt time.Time `json:"changed_at"`
+	ChangedBy string    `json:"changed_by"`
+	EndedAt   time.Time `json:"ended_at"`
+	Excluded  bool      `json:"excluded"`
+	Reason    string    `json:"reason"`
+	Revision  int64     `json:"revision"`
+	StartedAt time.Time `json:"started_at"`
+	StintId   UUID      `json:"stint_id"`
 }
 
 // Task defines model for Task.
@@ -286,6 +363,13 @@ type ArchiveProjectParams struct {
 	ConfirmedStintId *UUID `form:"confirmed_stint_id,omitempty" json:"confirmed_stint_id,omitempty"`
 }
 
+// ListStintsParams defines parameters for ListStints.
+type ListStintsParams struct {
+	From            time.Time `form:"from" json:"from"`
+	Until           time.Time `form:"until" json:"until"`
+	IncludeExcluded *bool     `form:"include_excluded,omitempty" json:"include_excluded,omitempty"`
+}
+
 // ListTasksParams defines parameters for ListTasks.
 type ListTasksParams struct {
 	// Deleted True lists only deleted tasks. False or omitted lists active tasks.
@@ -309,6 +393,15 @@ type CreateLabelJSONRequestBody = LabelName
 
 // RenameLabelJSONRequestBody defines body for RenameLabel for application/json ContentType.
 type RenameLabelJSONRequestBody = LabelName
+
+// CreateManualStintJSONRequestBody defines body for CreateManualStint for application/json ContentType.
+type CreateManualStintJSONRequestBody = CreateManualStint
+
+// StartProjectStintJSONRequestBody defines body for StartProjectStint for application/json ContentType.
+type StartProjectStintJSONRequestBody = StartProjectStint
+
+// ReviseStintJSONRequestBody defines body for ReviseStint for application/json ContentType.
+type ReviseStintJSONRequestBody = ReviseStint
 
 // CreateTaskJSONRequestBody defines body for CreateTask for application/json ContentType.
 type CreateTaskJSONRequestBody = CreateTask
@@ -381,6 +474,24 @@ type ServerInterface interface {
 	// RestoreProject Restore an archived project without restarting work
 	// (POST /ws/{workspaceID}/p/{projectID}/restore)
 	RestoreProject(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID)
+	// ListStints List effective entries intersecting the half-open time window, newest first
+	// (GET /ws/{workspaceID}/p/{projectID}/stints)
+	ListStints(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, params ListStintsParams)
+	// CreateManualStint Record completed work with an optional task. End must follow start and cannot be in the future. Overlapping entries conflict across all workspaces.
+	// (POST /ws/{workspaceID}/p/{projectID}/stints)
+	CreateManualStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID)
+	// StartProjectStint Start a project timer without a task, stopping any current work. Use board heartbeat and stop with the returned ID.
+	// (POST /ws/{workspaceID}/p/{projectID}/stints/start)
+	StartProjectStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID)
+	// GetStint Read a stint including original times and excluded entries
+	// (GET /ws/{workspaceID}/p/{projectID}/stints/{stintID})
+	GetStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID)
+	// ListStintRevisions List revisions in ascending order, excluding the original recording
+	// (GET /ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions)
+	ListStintRevisions(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID)
+	// ReviseStint Append a correction to completed work. Send the full interval and exclusion state. Restoring an excluded entry checks for overlaps again.
+	// (POST /ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions)
+	ReviseStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID)
 	// ListTasks List tasks in a project
 	// (GET /ws/{workspaceID}/p/{projectID}/tasks)
 	ListTasks(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, params ListTasksParams)
@@ -520,6 +631,42 @@ func (_ Unimplemented) RenameLabel(w http.ResponseWriter, r *http.Request, works
 // RestoreProject Restore an archived project without restarting work
 // (POST /ws/{workspaceID}/p/{projectID}/restore)
 func (_ Unimplemented) RestoreProject(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStints List effective entries intersecting the half-open time window, newest first
+// (GET /ws/{workspaceID}/p/{projectID}/stints)
+func (_ Unimplemented) ListStints(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, params ListStintsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateManualStint Record completed work with an optional task. End must follow start and cannot be in the future. Overlapping entries conflict across all workspaces.
+// (POST /ws/{workspaceID}/p/{projectID}/stints)
+func (_ Unimplemented) CreateManualStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartProjectStint Start a project timer without a task, stopping any current work. Use board heartbeat and stop with the returned ID.
+// (POST /ws/{workspaceID}/p/{projectID}/stints/start)
+func (_ Unimplemented) StartProjectStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStint Read a stint including original times and excluded entries
+// (GET /ws/{workspaceID}/p/{projectID}/stints/{stintID})
+func (_ Unimplemented) GetStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStintRevisions List revisions in ascending order, excluding the original recording
+// (GET /ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions)
+func (_ Unimplemented) ListStintRevisions(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReviseStint Append a correction to completed work. Send the full interval and exclusion state. Restoring an excluded entry checks for overlaps again.
+// (POST /ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions)
+func (_ Unimplemented) ReviseStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1196,6 +1343,285 @@ func (siw *ServerInterfaceWrapper) RestoreProject(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListStints operation middleware
+func (siw *ServerInterfaceWrapper) ListStints(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID ProjectID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListStintsParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "until" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "until", r.URL.Query(), &params.Until, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "until"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "until", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "include_excluded" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_excluded", r.URL.Query(), &params.IncludeExcluded, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_excluded"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_excluded", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStints(w, r, workspaceID, projectID, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateManualStint operation middleware
+func (siw *ServerInterfaceWrapper) CreateManualStint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID ProjectID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateManualStint(w, r, workspaceID, projectID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartProjectStint operation middleware
+func (siw *ServerInterfaceWrapper) StartProjectStint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID ProjectID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartProjectStint(w, r, workspaceID, projectID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStint operation middleware
+func (siw *ServerInterfaceWrapper) GetStint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID ProjectID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "stintID" -------------
+	var stintID UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stintID", chi.URLParam(r, "stintID"), &stintID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stintID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStint(w, r, workspaceID, projectID, stintID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStintRevisions operation middleware
+func (siw *ServerInterfaceWrapper) ListStintRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID ProjectID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "stintID" -------------
+	var stintID UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stintID", chi.URLParam(r, "stintID"), &stintID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stintID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStintRevisions(w, r, workspaceID, projectID, stintID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReviseStint operation middleware
+func (siw *ServerInterfaceWrapper) ReviseStint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "workspaceID" -------------
+	var workspaceID WorkspaceID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceID", chi.URLParam(r, "workspaceID"), &workspaceID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspaceID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "projectID" -------------
+	var projectID ProjectID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectID", chi.URLParam(r, "projectID"), &projectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectID", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "stintID" -------------
+	var stintID UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stintID", chi.URLParam(r, "stintID"), &stintID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stintID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReviseStint(w, r, workspaceID, projectID, stintID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTasks operation middleware
 func (siw *ServerInterfaceWrapper) ListTasks(w http.ResponseWriter, r *http.Request) {
 
@@ -1716,6 +2142,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/tasks/{taskID}/move", wrapper.MoveTask)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/stints", wrapper.ListStints)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/stints", wrapper.CreateManualStint)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/stints/start", wrapper.StartProjectStint)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/stints/{stintID}", wrapper.GetStint)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions", wrapper.ListStintRevisions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions", wrapper.ReviseStint)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/board", wrapper.GetBoard)
@@ -4229,6 +4673,865 @@ func (response RestoreProject502ApplicationProblemPlusJSONResponse) VisitRestore
 	return err
 }
 
+type ListStintsRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+	ProjectID   ProjectID   `json:"projectID"`
+	Params      ListStintsParams
+}
+
+type ListStintsResponseObject interface {
+	VisitListStintsResponse(w http.ResponseWriter) error
+}
+
+type ListStints200JSONResponse []Stint
+
+func (response ListStints200JSONResponse) VisitListStintsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStints400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStints400ApplicationProblemPlusJSONResponse) VisitListStintsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStints401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStints401ApplicationProblemPlusJSONResponse) VisitListStintsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStints403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStints403ApplicationProblemPlusJSONResponse) VisitListStintsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStints404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStints404ApplicationProblemPlusJSONResponse) VisitListStintsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStints500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStints500ApplicationProblemPlusJSONResponse) VisitListStintsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStints502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStints502ApplicationProblemPlusJSONResponse) VisitListStintsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStintRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+	ProjectID   ProjectID   `json:"projectID"`
+	Body        *CreateManualStintJSONRequestBody
+}
+
+type CreateManualStintResponseObject interface {
+	VisitCreateManualStintResponse(w http.ResponseWriter) error
+}
+
+type CreateManualStint201JSONResponse Stint
+
+func (response CreateManualStint201JSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response CreateManualStint400ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response CreateManualStint401ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response CreateManualStint403ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response CreateManualStint404ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response CreateManualStint409ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint413ApplicationProblemPlusJSONResponse struct {
+	Problem413ApplicationProblemPlusJSONResponse
+}
+
+func (response CreateManualStint413ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem413ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint415ApplicationProblemPlusJSONResponse struct {
+	Problem415ApplicationProblemPlusJSONResponse
+}
+
+func (response CreateManualStint415ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem415ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response CreateManualStint500ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateManualStint502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response CreateManualStint502ApplicationProblemPlusJSONResponse) VisitCreateManualStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStintRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+	ProjectID   ProjectID   `json:"projectID"`
+	Body        *StartProjectStintJSONRequestBody
+}
+
+type StartProjectStintResponseObject interface {
+	VisitStartProjectStintResponse(w http.ResponseWriter) error
+}
+
+type StartProjectStint201JSONResponse Stint
+
+func (response StartProjectStint201JSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response StartProjectStint400ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response StartProjectStint401ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response StartProjectStint403ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response StartProjectStint404ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response StartProjectStint409ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint413ApplicationProblemPlusJSONResponse struct {
+	Problem413ApplicationProblemPlusJSONResponse
+}
+
+func (response StartProjectStint413ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem413ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint415ApplicationProblemPlusJSONResponse struct {
+	Problem415ApplicationProblemPlusJSONResponse
+}
+
+func (response StartProjectStint415ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem415ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response StartProjectStint500ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartProjectStint502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response StartProjectStint502ApplicationProblemPlusJSONResponse) VisitStartProjectStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStintRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+	ProjectID   ProjectID   `json:"projectID"`
+	StintID     UUID        `json:"stintID"`
+}
+
+type GetStintResponseObject interface {
+	VisitGetStintResponse(w http.ResponseWriter) error
+}
+
+type GetStint200JSONResponse Stint
+
+func (response GetStint200JSONResponse) VisitGetStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStint400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response GetStint400ApplicationProblemPlusJSONResponse) VisitGetStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStint401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response GetStint401ApplicationProblemPlusJSONResponse) VisitGetStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStint403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response GetStint403ApplicationProblemPlusJSONResponse) VisitGetStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStint404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response GetStint404ApplicationProblemPlusJSONResponse) VisitGetStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStint500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response GetStint500ApplicationProblemPlusJSONResponse) VisitGetStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStint502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response GetStint502ApplicationProblemPlusJSONResponse) VisitGetStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStintRevisionsRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+	ProjectID   ProjectID   `json:"projectID"`
+	StintID     UUID        `json:"stintID"`
+}
+
+type ListStintRevisionsResponseObject interface {
+	VisitListStintRevisionsResponse(w http.ResponseWriter) error
+}
+
+type ListStintRevisions200JSONResponse []StintRevision
+
+func (response ListStintRevisions200JSONResponse) VisitListStintRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStintRevisions400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStintRevisions400ApplicationProblemPlusJSONResponse) VisitListStintRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStintRevisions401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStintRevisions401ApplicationProblemPlusJSONResponse) VisitListStintRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStintRevisions403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStintRevisions403ApplicationProblemPlusJSONResponse) VisitListStintRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStintRevisions404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStintRevisions404ApplicationProblemPlusJSONResponse) VisitListStintRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStintRevisions500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStintRevisions500ApplicationProblemPlusJSONResponse) VisitListStintRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListStintRevisions502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response ListStintRevisions502ApplicationProblemPlusJSONResponse) VisitListStintRevisionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStintRequestObject struct {
+	WorkspaceID WorkspaceID `json:"workspaceID"`
+	ProjectID   ProjectID   `json:"projectID"`
+	StintID     UUID        `json:"stintID"`
+	Body        *ReviseStintJSONRequestBody
+}
+
+type ReviseStintResponseObject interface {
+	VisitReviseStintResponse(w http.ResponseWriter) error
+}
+
+type ReviseStint201JSONResponse Stint
+
+func (response ReviseStint201JSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint400ApplicationProblemPlusJSONResponse struct {
+	Problem400ApplicationProblemPlusJSONResponse
+}
+
+func (response ReviseStint400ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem400ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint401ApplicationProblemPlusJSONResponse struct {
+	Problem401ApplicationProblemPlusJSONResponse
+}
+
+func (response ReviseStint401ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem401ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint403ApplicationProblemPlusJSONResponse struct {
+	Problem403ApplicationProblemPlusJSONResponse
+}
+
+func (response ReviseStint403ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem403ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint404ApplicationProblemPlusJSONResponse struct {
+	Problem404ApplicationProblemPlusJSONResponse
+}
+
+func (response ReviseStint404ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem404ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint409ApplicationProblemPlusJSONResponse ProblemDetails
+
+func (response ReviseStint409ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint413ApplicationProblemPlusJSONResponse struct {
+	Problem413ApplicationProblemPlusJSONResponse
+}
+
+func (response ReviseStint413ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem413ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint415ApplicationProblemPlusJSONResponse struct {
+	Problem415ApplicationProblemPlusJSONResponse
+}
+
+func (response ReviseStint415ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem415ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint500ApplicationProblemPlusJSONResponse struct {
+	Problem500ApplicationProblemPlusJSONResponse
+}
+
+func (response ReviseStint500ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem500ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReviseStint502ApplicationProblemPlusJSONResponse struct {
+	Problem502ApplicationProblemPlusJSONResponse
+}
+
+func (response ReviseStint502ApplicationProblemPlusJSONResponse) VisitReviseStintResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Problem502ApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(502)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTasksRequestObject struct {
 	WorkspaceID WorkspaceID `json:"workspaceID"`
 	ProjectID   ProjectID   `json:"projectID"`
@@ -5335,6 +6638,24 @@ type StrictServerInterface interface {
 	// RestoreProject Restore an archived project without restarting work
 	// (POST /ws/{workspaceID}/p/{projectID}/restore)
 	RestoreProject(ctx context.Context, request RestoreProjectRequestObject) (RestoreProjectResponseObject, error)
+	// ListStints List effective entries intersecting the half-open time window, newest first
+	// (GET /ws/{workspaceID}/p/{projectID}/stints)
+	ListStints(ctx context.Context, request ListStintsRequestObject) (ListStintsResponseObject, error)
+	// CreateManualStint Record completed work with an optional task. End must follow start and cannot be in the future. Overlapping entries conflict across all workspaces.
+	// (POST /ws/{workspaceID}/p/{projectID}/stints)
+	CreateManualStint(ctx context.Context, request CreateManualStintRequestObject) (CreateManualStintResponseObject, error)
+	// StartProjectStint Start a project timer without a task, stopping any current work. Use board heartbeat and stop with the returned ID.
+	// (POST /ws/{workspaceID}/p/{projectID}/stints/start)
+	StartProjectStint(ctx context.Context, request StartProjectStintRequestObject) (StartProjectStintResponseObject, error)
+	// GetStint Read a stint including original times and excluded entries
+	// (GET /ws/{workspaceID}/p/{projectID}/stints/{stintID})
+	GetStint(ctx context.Context, request GetStintRequestObject) (GetStintResponseObject, error)
+	// ListStintRevisions List revisions in ascending order, excluding the original recording
+	// (GET /ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions)
+	ListStintRevisions(ctx context.Context, request ListStintRevisionsRequestObject) (ListStintRevisionsResponseObject, error)
+	// ReviseStint Append a correction to completed work. Send the full interval and exclusion state. Restoring an excluded entry checks for overlaps again.
+	// (POST /ws/{workspaceID}/p/{projectID}/stints/{stintID}/revisions)
+	ReviseStint(ctx context.Context, request ReviseStintRequestObject) (ReviseStintResponseObject, error)
 	// ListTasks List tasks in a project
 	// (GET /ws/{workspaceID}/p/{projectID}/tasks)
 	ListTasks(ctx context.Context, request ListTasksRequestObject) (ListTasksResponseObject, error)
@@ -5963,6 +7284,193 @@ func (sh *strictHandler) RestoreProject(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestoreProjectResponseObject); ok {
 		if err := validResponse.VisitRestoreProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStints operation middleware
+func (sh *strictHandler) ListStints(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, params ListStintsParams) {
+	var request ListStintsRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStints(ctx, request.(ListStintsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStints")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStintsResponseObject); ok {
+		if err := validResponse.VisitListStintsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateManualStint operation middleware
+func (sh *strictHandler) CreateManualStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID) {
+	var request CreateManualStintRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+
+	var body CreateManualStintJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateManualStint(ctx, request.(CreateManualStintRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateManualStint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateManualStintResponseObject); ok {
+		if err := validResponse.VisitCreateManualStintResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartProjectStint operation middleware
+func (sh *strictHandler) StartProjectStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID) {
+	var request StartProjectStintRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+
+	var body StartProjectStintJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartProjectStint(ctx, request.(StartProjectStintRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartProjectStint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartProjectStintResponseObject); ok {
+		if err := validResponse.VisitStartProjectStintResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStint operation middleware
+func (sh *strictHandler) GetStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID) {
+	var request GetStintRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.StintID = stintID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStint(ctx, request.(GetStintRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStintResponseObject); ok {
+		if err := validResponse.VisitGetStintResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListStintRevisions operation middleware
+func (sh *strictHandler) ListStintRevisions(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID) {
+	var request ListStintRevisionsRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.StintID = stintID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStintRevisions(ctx, request.(ListStintRevisionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStintRevisions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStintRevisionsResponseObject); ok {
+		if err := validResponse.VisitListStintRevisionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReviseStint operation middleware
+func (sh *strictHandler) ReviseStint(w http.ResponseWriter, r *http.Request, workspaceID WorkspaceID, projectID ProjectID, stintID UUID) {
+	var request ReviseStintRequestObject
+
+	request.WorkspaceID = workspaceID
+	request.ProjectID = projectID
+	request.StintID = stintID
+
+	var body ReviseStintJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReviseStint(ctx, request.(ReviseStintRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReviseStint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReviseStintResponseObject); ok {
+		if err := validResponse.VisitReviseStintResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

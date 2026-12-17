@@ -102,14 +102,7 @@ func (r *Repository) Archive(ctx context.Context, scope domain.Scope, projectID 
 		if err != nil || archived.ArchivedAt.Valid {
 			return err
 		}
-		var containsActive bool
-		if b.active.ID.Valid {
-			parent, err := b.StintProject(ctx, gen.StintProjectParams{OwnerID: scope.OwnerID, ID: b.active.TaskID})
-			if err != nil {
-				return err
-			}
-			containsActive = parent == uid(projectID)
-		}
+		containsActive := b.active.ID.Valid && b.active.ProjectID == uid(projectID)
 		if containsActive {
 			if confirmed == nil || uid(*confirmed) != b.active.ID {
 				return domain.ErrStintConflict

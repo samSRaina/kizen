@@ -71,6 +71,14 @@ func NewRouter(cfg RouterConfig) (*chi.Mux, error) {
 			projects.With(middleware.JSONBody[openapi.UpdateProject]("description")).Patch("/{projectID}", operations.UpdateProject)
 			projects.Post("/{projectID}/restore", operations.RestoreProject)
 			projects.Post("/{projectID}/archive", operations.ArchiveProject)
+			projects.Route("/{projectID}/stints", func(stints chi.Router) {
+				stints.Get("/", operations.ListStints)
+				stints.With(middleware.JSONBody[openapi.CreateManualStint]()).Post("/", operations.CreateManualStint)
+				stints.With(middleware.JSONBody[openapi.StartProjectStint]()).Post("/start", operations.StartProjectStint)
+				stints.Get("/{stintID}", operations.GetStint)
+				stints.Get("/{stintID}/revisions", operations.ListStintRevisions)
+				stints.With(middleware.JSONBody[openapi.ReviseStint]()).Post("/{stintID}/revisions", operations.ReviseStint)
+			})
 			projects.Route("/{projectID}/labels", func(labels chi.Router) {
 				labels.Get("/", operations.ListLabels)
 				labels.With(middleware.JSONBody[openapi.LabelName]()).Post("/", operations.CreateLabel)

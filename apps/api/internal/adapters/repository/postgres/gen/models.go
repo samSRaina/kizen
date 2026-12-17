@@ -21,6 +21,22 @@ type BoardMove struct {
 	Fingerprint string
 }
 
+type EffectiveStint struct {
+	ID            pgtype.UUID
+	OwnerID       string
+	ProjectID     pgtype.UUID
+	TaskID        pgtype.UUID
+	Source        string
+	Description   *string
+	CreatedAt     time.Time
+	OriginalStart time.Time
+	OriginalEnd   pgtype.Timestamptz
+	StartedAt     time.Time
+	EndedAt       pgtype.Timestamptz
+	Revision      int64
+	Excluded      bool
+}
+
 type Label struct {
 	ID        pgtype.UUID
 	ProjectID pgtype.UUID
@@ -37,12 +53,27 @@ type Project struct {
 }
 
 type Stint struct {
-	ID        pgtype.UUID
-	OwnerID   string
-	TaskID    pgtype.UUID
+	ID          pgtype.UUID
+	OwnerID     string
+	TaskID      pgtype.UUID
+	StartedAt   time.Time
+	LastSeen    pgtype.Timestamptz
+	EndedAt     pgtype.Timestamptz
+	ProjectID   pgtype.UUID
+	Source      string
+	Description *string
+	CreatedAt   time.Time
+}
+
+type StintRevision struct {
+	StintID   pgtype.UUID
+	Revision  int64
 	StartedAt time.Time
-	LastSeen  time.Time
-	EndedAt   pgtype.Timestamptz
+	EndedAt   time.Time
+	Excluded  bool
+	Reason    string
+	ChangedBy string
+	ChangedAt time.Time
 }
 
 type Task struct {

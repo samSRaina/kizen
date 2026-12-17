@@ -5,4 +5,4 @@ generate:
   chi-server: true
   strict-server: true
 output-options:
-  include-tags: [Health, Workspaces, Projects, Tasks]
+  include-tags: [Health, Workspaces, Projects, Tasks, Stints]

@@ -12,16 +12,22 @@ const (
 	Manual    Source = "manual"
 )
 
-// Stint retains the original interval. An automatic stint can be open.
+// Stint exposes the effective interval and the immutable original timestamps.
 type Stint struct {
-	ID          uuid.UUID
-	OwnerID     string
-	WorkspaceID uuid.UUID
-	ProjectID   uuid.UUID
-	TaskID      *uuid.UUID
-	Source      Source
-	StartedAt   time.Time
-	EndedAt     *time.Time
+	ID            uuid.UUID
+	OwnerID       string
+	WorkspaceID   uuid.UUID
+	ProjectID     uuid.UUID
+	TaskID        *uuid.UUID
+	Source        Source
+	Description   *string
+	CreatedAt     time.Time
+	OriginalStart time.Time
+	OriginalEnd   *time.Time
+	Revision      int64
+	Excluded      bool
+	StartedAt     time.Time
+	EndedAt       *time.Time
 }
 
 // ActiveWork identifies the stint to which presence signals and switches apply.
@@ -32,11 +38,11 @@ type ActiveWork struct {
 	LastSeenAt time.Time
 }
 
-type ManualRevision struct {
-	StintID   uuid.UUID
-	Revision  int64
-	Before    Interval
-	After     Interval
+type Revision struct {
+	StintID  uuid.UUID
+	Revision int64
+	Interval
+	Excluded  bool
 	ChangedBy string
 	ChangedAt time.Time
 	Reason    string
